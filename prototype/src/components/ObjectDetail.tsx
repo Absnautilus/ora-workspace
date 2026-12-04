@@ -68,7 +68,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
 
       {pendingApproval && (
         <section className="callout" aria-labelledby="appr-h">
-          <h2 id="appr-h" className="h-small">Serve la tua decisione</h2>
+          <h2 id="appr-h" className="h-small"><Icon name="info" size={18} /> Serve la tua decisione</h2>
           <p>{descriptionOf(id)}</p>
           <div className="row-actions">
             <button className="btn btn-primary" onClick={() => { app.toggleDone(id); app.notify('Richiesta approvata. Luca Moretti riceverà una notifica.', () => app.toggleDone(id)); }}>
@@ -178,15 +178,18 @@ function Discussion({ objectId, canWrite }: { objectId: string; canWrite: boolea
         <p className="muted">Ancora nessun messaggio.</p>
       ) : (
         <ol className="messages">
-          {msgs.map((m, i) => (
-            <li key={i} className="message">
-              <Avatar id={m.authorId} size="sm" />
-              <div>
-                <p className="message-meta"><strong>{person(m.authorId).name}</strong> · <time dateTime={m.at}>{relative(m.at)}</time></p>
-                <p>{m.text}</p>
-              </div>
-            </li>
-          ))}
+          {msgs.map((m, i) => {
+            const mine = m.authorId === app.persona;
+            return (
+              <li key={i} className={`message ${mine ? 'mine' : ''}`}>
+                {!mine && <Avatar id={m.authorId} size="sm" />}
+                <div className="message-bubble">
+                  <p className="message-meta"><strong>{mine ? 'Tu' : person(m.authorId).name}</strong> · <time dateTime={m.at}>{relative(m.at)}</time></p>
+                  <p>{m.text}</p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       )}
       {canWrite ? (
@@ -194,14 +197,14 @@ function Discussion({ objectId, canWrite }: { objectId: string; canWrite: boolea
           <label htmlFor="composer" className="label">Scrivi un messaggio</label>
           <textarea
             id="composer"
-            rows={2}
+            rows={1}
             value={text}
             onChange={(e) => { setText(e.target.value); if (error) setError(''); }}
             aria-invalid={!!error}
             aria-describedby={error ? 'composer-err' : undefined}
           />
           {error && <p id="composer-err" className="field-error"><Icon name="alert" size={16} /> {error}</p>}
-          <button className="btn btn-primary" type="submit">Invia</button>
+          <button className="btn btn-primary send-btn" type="submit" aria-label="Invia messaggio"><Icon name="send" size={18} /></button>
         </form>
       ) : (
         <p className="muted"><Icon name="lock" size={16} /> Puoi leggere ma non commentare questo contenuto.</p>

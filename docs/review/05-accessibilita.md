@@ -41,7 +41,8 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | 2.1.1 Tastiera | Solo elementi nativi interattivi; nessun drag and drop |
 | 2.2.1 Tempo regolabile | Toast di 8s con chiusura manuale e azione Annulla; l'informazione resta comunque visibile nello stato della pagina |
 | 2.4.1 Salto blocchi | Skip link «Vai al contenuto» |
-| 2.4.3 Ordine del focus / 2.4.7 Focus visibile | Ordine del DOM coerente; anello di 3px carbone (giallo su sfondo scuro) |
+| 2.4.3 Ordine del focus / 2.4.7 Focus visibile | Ordine del DOM coerente; anello doppio bianco + carbone di 2px; nei campi bordo carbone + alone giallo (il carbone garantisce il contrasto) |
+| 2.5.3 Etichetta nel nome | I riquadri dei giorni iniziano il nome accessibile con il testo visibile («sab 5 dicembre, 1 evento»); verificato da axe |
 | 2.4.11 Focus non oscurato | `scroll-padding` pari alle barre fisse; test automatico |
 | 2.5.7 Trascinamento | Nessuna interazione a trascinamento; cambi di stato tramite select |
 | 2.5.8 Dimensione del target | Minimo 44×44px per tutti i controlli |

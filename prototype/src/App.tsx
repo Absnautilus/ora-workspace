@@ -86,6 +86,7 @@ export function App() {
                   {n.s === 'inbox' && inboxCount > 0 && <span className="nav-badge" aria-hidden="true">{inboxCount}</span>}
                 </span>
                 <span className="nav-label">{n.label}{n.s === 'inbox' && inboxCount > 0 && <span className="sr-only">, {inboxCount} da gestire</span>}</span>
+                {n.s === 'inbox' && inboxCount > 0 && <span className="nav-count" aria-hidden="true">{inboxCount}</span>}
               </a>
             </li>
           ))}

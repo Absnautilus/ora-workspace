@@ -48,24 +48,28 @@ Il dialogo «Condividi» del prototipo:
 
 Il motore (`prototype/src/auth/engine.ts`) è una **simulazione** per spiegare le regole. In produzione la stessa logica va in Postgres: policy RLS che richiamano una funzione `effective_right(person, object)`, applicata a tutte le tabelle, viste di ricerca, notifiche e allegati in storage. Le analytics vanno servite solo da viste aggregate con soglia minima.
 
-## Design system
+## Design system (v2)
 
-**Direzione «rete civica», con una regola d'uso del giallo:**
+**Riferimenti:** l'impostazione desktop di Stripe (barra laterale chiara, contenuto su bianco, bordi sottili, ombre leggere, tipografia compatta, elenchi a righe sottili, etichette di stato tenui) e i componenti mobile del riferimento fornito: pillole, riquadri dei giorni, chat a bolle e banner contestuale. La palette di brand resta invariata.
 
 | Token | Valore | Uso | Contrasto misurato |
 |---|---|---|---|
-| `--c-ink` | #242620 | Testo, pulsanti primari, bordi forti | 15,3:1 su bianco |
-| `--c-ink-2` | #5C5F55 | Testo secondario | 6,5:1 su bianco, 5,9:1 su minerale |
-| `--c-line` | #6E7166 | Bordi dei controlli | 4,98:1 (≥3:1 richiesto) |
-| `--c-yellow` | #FFDB59 | **Solo superficie** con testo carbone: stato attivo, selezione, ombra delle card in evidenza | 11,3:1 con carbone; **1,35:1 su bianco: mai usato come testo o icona** |
-| `--c-mineral` | #F3F4F0 | Sfondo | — |
-| Stato | danger #B3261E, success #1E6B3A, warn #8A5A00, info #1F4E8C | Sempre insieme a **icona e testo** | ≥5,9:1 |
+| `--c-ink` | #242620 | Testo, pulsanti primari, selezione | 15,3:1 su bianco |
+| `--c-ink-2` | #5C5F55 | Testo secondario | 6,5:1 su bianco, 6,1:1 su #F7F8F4 |
+| `--c-control` | #8A8D82 | Bordi dei campi | 3,38:1 su bianco (≥3:1 richiesto) |
+| `--c-hair` | #E4E5DF | Separatori e bordi di card (decorativi) | — |
+| `--c-yellow` | #FFDB59 | **Solo superficie** con testo carbone: voce di navigazione attiva, riquadro data, etichetta «Azione richiesta», ruolo | 11,3:1 con carbone; **mai testo o icona su bianco (1,35:1)** |
+| `--c-yellow-soft` | #FFF6D1 | Riquadri contestuali (decisioni, centro operativo, elemento selezionato) | 14,1:1 con carbone |
+| `--c-canvas` / `--c-mineral` | #F7F8F4 / #F3F4F0 | Sfondo mobile, barra laterale, intestazioni di tabella | — |
+| Stati | ok #1E6B3A su #E7F3EC · info #1F4E8C su #E8EEF8 · warn #7A4F00 su #FBF1DC · bad #B3261E su #FBEAE9 | Etichette a pillola, sempre con testo | da 5,6:1 a 7,1:1 |
 
-- **Stati non affidati al colore:** stato attivo nella navigazione con pastiglia gialla *e* barretta; filtri attivi con sfondo pieno *e* spunta ✓; stati delle attività con icona, testo e bordo; «Azione richiesta» come etichetta testuale.
-- **Forme:** angoli 10/16px, card in evidenza con bordo carbone e ombra gialla piena (riconoscibile, non SaaS generico). I cerchi concentrici compaiono solo nel logo e negli stati vuoti.
-- **Target:** 44px minimi per tutto ciò che è interattivo, compresi chip, filtri e pulsanti piccoli.
-- **Tipografia:** font di sistema (zero download, ottima leggibilità), titoli 800, testo base 16px, interlinea 1,5.
-- **Movimento:** solo con `prefers-reduced-motion: no-preference`; nessuna informazione veicolata dall'animazione.
+- **Tipografia:** Inter (Google Fonts, con ripiego sul font di sistema), titoli 700 con interlinea stretta, testo di base 15–16px, cifre tabellari.
+- **Superfici:** card bianche con bordo sottile e ombra a due livelli; dialoghi con ombra ampia e piede su sfondo tenue; angoli 8/12/16px, pillole per filtri, stati e scelte.
+- **Icone:** [Lucide](https://lucide.dev), tratto 1,75, sempre decorative (`aria-hidden`) accanto a un testo.
+- **Componenti nuovi:** striscia dei 7 giorni in Agenda (riquadri con punti per gli eventi e numero di eventi nel nome accessibile), chat a bolle con campo arrotondato e pulsante di invio circolare, riquadro data negli appuntamenti, centro operativo e primi passi compatti in Oggi.
+- **Stati non affidati al colore:** voce attiva con sfondo e grassetto, filtri attivi con sfondo pieno e ✓, stati con testo, giorno corrente con bordo più spesso.
+- **Target:** 44px minimi su ogni controllo.
+- **Movimento:** transizioni brevi solo con `prefers-reduced-motion: no-preference`.
 - **Contrasto forzato:** regole `forced-colors` per mantenere distinguibili gli stati.
 
 ## Modelli di interazione standard (per ridurre il carico cognitivo)

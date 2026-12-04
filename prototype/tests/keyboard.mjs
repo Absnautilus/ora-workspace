@@ -56,7 +56,8 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   const approve = page.getByRole('button', { name: 'Approva' });
   await approve.focus();
   await page.keyboard.press('Enter');
-  ok((await page.locator('.toast-region').textContent()).includes('Richiesta approvata'), `${tag} l’esito dell’approvazione è annunciato nella live region`);
+  const announced = await page.waitForFunction(() => document.querySelector('.toast-region')?.textContent.includes('Richiesta approvata'), null, { timeout: 3000 }).then(() => true, () => false);
+  ok(announced, `${tag} l’esito dell’approvazione è annunciato nella live region`);
 
   // Focus non oscurato dalle barre fisse (WCAG 2.4.11)
   await page.goto(`${BASE}?persona=p-marco#/agenda`);

@@ -84,6 +84,7 @@ export function Oggi() {
                 {events.slice(0, 3).map((e) => (
                   <li key={e.objectId}>
                     <a href={href({ section: 'agenda', id: e.objectId })}>
+                      <DateTile iso={e.start} />
                       <span className="event-when">{dayLabel(e.start)} · {timeLabel(e.start)}</span>
                       <span className="event-title">{e.obj.title}</span>
                       <span className="event-rsvp">{app.rsvp[e.objectId] === 'si' ? <><Icon name="check" size={14} /> Partecipi</> : 'Non hai ancora risposto'}</span>
@@ -100,6 +101,12 @@ export function Oggi() {
       </StateView>
     </>
   );
+}
+
+const tileMonth = new Intl.DateTimeFormat('it-IT', { month: 'short' });
+function DateTile({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  return <span className="date-tile" aria-hidden="true"><small>{tileMonth.format(d)}</small><b>{d.getDate()}</b></span>;
 }
 
 function Favorites() {

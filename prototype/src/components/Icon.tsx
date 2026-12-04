@@ -1,6 +1,6 @@
 import {
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Clock, Info, Inbox, Lock, MapPin, Orbit, Plus,
-  RotateCcw, Search, Share2, SlidersHorizontal, SquareCheckBig, Star, Sun, TriangleAlert, Users, X, type LucideIcon,
+  RotateCcw, Search, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, Sun, TriangleAlert, Users, X, type LucideIcon,
 } from 'lucide-react';
 
 /** Icone Lucide, sempre decorative (aria-hidden): il significato è nel testo accanto. */
@@ -28,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   info: Info,
   settings: SlidersHorizontal,
   undo: RotateCcw,
+  send: SendHorizontal,
 };
 
 export function Icon({ name, size = 20, filled = false }: { name: string; size?: number; filled?: boolean }) {
