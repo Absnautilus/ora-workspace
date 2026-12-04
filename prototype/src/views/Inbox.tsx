@@ -62,7 +62,7 @@ export function Inbox({ id }: { id?: string }) {
                         <time className="thread-time" dateTime={t.latest.at}>{relative(t.latest.at)}</time>
                       </span>
                       <span className="thread-kind">
-                        {t.needsAction && !isDone && <span className="tag tag-action">Azione richiesta</span>}
+                        {t.needsAction && !isDone && <span className="tag tag-action"><Icon name="action" size={12} />Azione richiesta</span>}
                         {t.kinds.map((k) => INBOX_LABEL[k]).join(' · ')} · {KIND_LABEL[t.obj.kind]}
                       </span>
                       <span className="thread-text">

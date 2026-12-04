@@ -49,7 +49,8 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | 3.2.3 Navigazione coerente | Stesse 5 voci, stessa posizione su tutte le pagine |
 | 3.3.1 / 3.3.3 Errori | `aria-invalid`, messaggio testuale collegato, suggerimento di correzione |
 | 4.1.3 Messaggi di stato | Live region `role=status` sempre nel DOM; errori `role=alert`; conteggi dei filtri annunciati |
-| Riduzione movimento | Animazioni solo con `prefers-reduced-motion: no-preference` |
+| Riduzione movimento | Animazioni solo con `prefers-reduced-motion: no-preference`; con `reduce` nessuno spostamento dei pulsanti premuti |
+| Riduzione trasparenze | Con `prefers-reduced-transparency: reduce` vetro e sfocature diventano superfici piene. Il contrasto del testo sul vetro va verificato a mano: axe non lo calcola sopra `backdrop-filter` |
 | Contrasto forzato | Regole `forced-colors: active` |
 
 ## Problemi noti e rischi aperti

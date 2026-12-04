@@ -72,7 +72,7 @@ export function App() {
         <button className="demo-trigger" onClick={() => setDemoOpen(true)}>
           <Avatar id={app.persona} size="sm" />
           <span className="demo-trigger-text"><span className="sr-only">Prototipo, persona attiva: </span>{me.name}</span>
-          <span className="demo-tag">Demo</span>
+          <span className="demo-tag"><Icon name="demo" size={12} />Demo</span>
         </button>
       </header>
 

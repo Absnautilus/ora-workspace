@@ -123,8 +123,8 @@ export function ShareDialog({ obj, open, onClose }: { obj: SharedObject; open: b
                       <span>Includi i {desc} livelli sotto <span className="sr-only">{name}</span></span>
                     </label>
                   )}
-                  <button className="btn btn-ghost btn-small" onClick={() => remove(i)}>
-                    Rimuovi<span className="sr-only"> {name}</span>
+                  <button className="btn btn-secondary btn-small" onClick={() => remove(i)}>
+                    <Icon name="trash" size={16} /> Rimuovi<span className="sr-only"> {name}</span>
                   </button>
                 </div>
               </li>

@@ -39,7 +39,7 @@ function SpaziHome() {
                   <span className="space-kind">{o ? LEVEL[o.level] : g!.kind === 'progetto' ? 'Progetto' : 'Gruppo'}</span>
                   <a className="space-name stretched" href={href({ section: 'spazi', id: m.scope.id })}>{spaceName(m.scope.id)}</a>
                   <span className="space-path">{path}</span>
-                  <span className="space-role">{ROLE[m.role]}</span>
+                  <span className="space-role"><Icon name={`ruolo-${m.role}`} size={14} />{ROLE[m.role]}</span>
                 </li>
               );
             })}

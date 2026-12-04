@@ -69,6 +69,8 @@ Il motore (`prototype/src/auth/engine.ts`) è una **simulazione** per spiegare l
 - **Componenti nuovi:** striscia dei 7 giorni in Agenda (riquadri con punti per gli eventi e numero di eventi nel nome accessibile), chat a bolle con campo arrotondato e pulsante di invio circolare, riquadro data negli appuntamenti, centro operativo e primi passi compatti in Oggi.
 - **Stati non affidati al colore:** voce attiva con sfondo e grassetto, filtri attivi con sfondo pieno e ✓, stati con testo, giorno corrente con bordo più spesso.
 - **Target:** 44px minimi su ogni controllo.
+- **Pulsanti:** volume leggero (gradiente verticale, luce interna in alto, bordo inferiore più scuro), stato premuto con spostamento di 1px, varianti primaria (carbone), secondaria (bianca), accento (gialla, solo con testo carbone) e fantasma. Etichette di ruolo e «Azione richiesta» con icona, bordo e luce interna.
+- **Glassmorphism:** solo per elementi sopra il contenuto (barra in alto, barra di navigazione mobile fluttuante, barra laterale, schede in evidenza, dettaglio affiancato, toast, dialoghi), con opacità ≥ 0,72 su fondi chiari. Con `prefers-reduced-transparency: reduce` tutte le superfici diventano piene.
 - **Movimento:** transizioni brevi solo con `prefers-reduced-motion: no-preference`.
 - **Contrasto forzato:** regole `forced-colors` per mantenere distinguibili gli stati.
 

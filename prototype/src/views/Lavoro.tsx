@@ -42,7 +42,7 @@ function LavoroList() {
                 <li key={a.id} className="task">
                   <a href={href({ section: 'lavoro', id: a.objectId })} className="task-title stretched">{app.objects.get(a.objectId)!.title}</a>
                   <span className="task-meta">Richiesta da {person(a.fromId).name}</span>
-                  <span className="tag tag-action">Azione richiesta</span>
+                  <span className="tag tag-action"><Icon name="action" size={12} />Azione richiesta</span>
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
 import {
+  BellDot, Trash2, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Clock, Info, Inbox, Lock, MapPin, Orbit, Plus,
   RotateCcw, Search, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, Sun, TriangleAlert, Users, X, type LucideIcon,
 } from 'lucide-react';
@@ -29,6 +30,14 @@ const ICONS: Record<string, LucideIcon> = {
   settings: SlidersHorizontal,
   undo: RotateCcw,
   send: SendHorizontal,
+  trash: Trash2,
+  action: BellDot,
+  demo: FlaskConical,
+  'ruolo-coordinatore': ShieldCheck,
+  'ruolo-collaboratore': Handshake,
+  'ruolo-volontario': HeartHandshake,
+  'ruolo-iscritto': UserRound,
+  'ruolo-amministratore': ShieldCheck,
 };
 
 export function Icon({ name, size = 20, filled = false }: { name: string; size?: number; filled?: boolean }) {
