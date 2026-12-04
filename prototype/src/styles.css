@@ -470,3 +470,27 @@ td { font-variant-numeric: tabular-nums; }
   .tag-action, .space-role, .demo-tag { border: 1px solid CanvasText; }
   .stretched:focus-visible::after { outline: 3px solid Highlight; }
 }
+
+/* ——— Oggi: meno densità su mobile ——— */
+.onb-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.onb-head .h-section { margin-bottom: 0; }
+.onboarding .progress-text { margin: 0; white-space: nowrap; }
+.onb-next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3); background: var(--c-mineral); border-radius: var(--radius); }
+.ops .stat-row { gap: var(--space-5); margin-bottom: var(--space-3); }
+.ops .stat-num { font-size: 1.75rem; }
+@media (max-width: 759px) {
+  .hide-mobile { display: none; }
+  .event-mini-home li:nth-child(n+2) { display: none; }
+  .home-grid { gap: var(--space-3); }
+  .home-grid .card { padding: var(--space-4); }
+  .card-accent { box-shadow: 4px 4px 0 var(--c-yellow); }
+  .page-header { margin-bottom: var(--space-4); }
+  .chips-scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .chips-scroll .chip { white-space: nowrap; }
+}
+.home-grid > * { min-width: 0; }
+.ops-title { margin-bottom: 0; }
+.ops-org { margin-bottom: var(--space-3); }
+.disclosure summary { gap: 6px; list-style: none; }
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure[open] summary .icon { transform: rotate(180deg); }

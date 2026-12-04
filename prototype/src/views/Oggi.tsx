@@ -80,7 +80,7 @@ export function Oggi() {
             {events.length === 0 ? (
               <p className="muted">Nessun evento in programma nei tuoi spazi.</p>
             ) : (
-              <ul className="event-mini">
+              <ul className="event-mini event-mini-home">
                 {events.slice(0, 3).map((e) => (
                   <li key={e.objectId}>
                     <a href={href({ section: 'agenda', id: e.objectId })}>
@@ -106,12 +106,12 @@ function Favorites() {
   const app = useApp();
   const favs = app.favorites;
   return (
-    <section className="card" aria-labelledby="fav-h">
+    <section className={`card ${favs.length === 0 ? 'hide-mobile' : ''}`} aria-labelledby="fav-h">
       <h2 id="fav-h" className="h-section">Preferiti</h2>
       {favs.length === 0 ? (
         <p className="muted">Aggiungi ai preferiti spazi e contenuti che usi spesso: li ritrovi qui e nella ricerca. Usa il pulsante <Icon name="star" size={14} /> «Preferito» nella loro pagina.</p>
       ) : (
-        <ul className="chips">
+        <ul className="chips chips-scroll">
           {favs.map((id) => {
             const o = objectMap.get(id);
             return (
@@ -131,13 +131,14 @@ function Favorites() {
 function OperationsCard({ orgId, approvals }: { orgId: string; approvals: number }) {
   const pending = directory.memberships.filter((m) => m.scope.id === orgId && m.status === 'in_attesa').length;
   return (
-    <section className="card card-accent" aria-labelledby="ops-h">
-      <h2 id="ops-h" className="h-section">Centro operativo · {spaceName(orgId)}</h2>
+    <section className="card card-accent ops" aria-labelledby="ops-h">
+      <h2 id="ops-h" className="h-section ops-title">Centro operativo</h2>
+      <p className="hint ops-org">{spaceName(orgId)}</p>
       <ul className="stat-row">
-        <li><span className="stat-num">{pending}</span> {pending === 1 ? 'richiesta di iscrizione in attesa' : 'richieste di iscrizione in attesa'}</li>
-        <li><span className="stat-num">{approvals}</span> {approvals === 1 ? 'approvazione da decidere' : 'approvazioni da decidere'}</li>
+        <li><span className="stat-num">{pending}</span> {pending === 1 ? 'iscrizione' : 'iscrizioni'} in attesa</li>
+        <li><span className="stat-num">{approvals}</span> {approvals === 1 ? 'approvazione' : 'approvazioni'}</li>
       </ul>
-      <a className="btn btn-primary" href={href({ section: 'spazi', id: orgId, tab: 'gestione' })}>Apri la gestione</a>
+      <a className="btn btn-small btn-primary" href={href({ section: 'spazi', id: orgId, tab: 'gestione' })}>Apri la gestione</a>
     </section>
   );
 }
@@ -162,32 +163,37 @@ function Onboarding() {
     );
   }
   const membership = myMemberships(app.persona)[0];
+  const next = STEPS.find((s) => !app.onboarding[s.id])!;
+  const action = (id: string) =>
+    id === 'guida' ? <a className="btn btn-small btn-primary" href={href({ section: 'lavoro', id: 'doc-guida' })} onClick={() => app.completeStep('guida')}>Apri</a>
+      : id === 'notifiche' ? <button className="btn btn-small btn-primary" onClick={() => setPrefsOpen(true)}>Scegli</button>
+        : id === 'evento' ? <a className="btn btn-small btn-primary" href={href({ section: 'agenda', id: 'ev-formazione' })}>Vedi</a>
+          : null;
   return (
-    <section className="card card-accent" aria-labelledby="onb-h">
-      <h2 id="onb-h" className="h-section">Benvenuta in {spaceName(membership.scope.id)}</h2>
-      <p>Quattro passi per orientarti. Puoi farli quando vuoi.</p>
-      <p className="progress-text" id="onb-progress">{doneCount} di {STEPS.length} completati</p>
+    <section className="card card-accent onboarding" aria-labelledby="onb-h">
+      <div className="onb-head">
+        <h2 id="onb-h" className="h-section">Benvenuta in {spaceName(membership.scope.id)}</h2>
+        <p className="progress-text" id="onb-progress">{doneCount} di {STEPS.length}</p>
+      </div>
       <progress max={STEPS.length} value={doneCount} aria-labelledby="onb-progress" />
-      <ol className="steps">
-        {STEPS.map((s) => {
-          const done = !!app.onboarding[s.id];
-          return (
-            <li key={s.id} className={done ? 'step-done' : ''}>
-              <span className="step-mark" aria-hidden="true">{done ? <Icon name="check" size={16} /> : null}</span>
-              <span className="step-label">{s.label}<span className="sr-only">{done ? ' — completato' : ' — da fare'}</span></span>
-              {!done && s.id === 'guida' && (
-                <a className="btn btn-small btn-secondary" href={href({ section: 'lavoro', id: 'doc-guida' })} onClick={() => app.completeStep('guida')}>Apri</a>
-              )}
-              {!done && s.id === 'notifiche' && (
-                <button className="btn btn-small btn-secondary" onClick={() => setPrefsOpen(true)}>Scegli</button>
-              )}
-              {!done && s.id === 'evento' && (
-                <a className="btn btn-small btn-secondary" href={href({ section: 'agenda', id: 'ev-formazione' })}>Vedi</a>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="onb-next">
+        <span><span className="hint block">Prossimo passo</span><strong>{next.label}</strong></span>
+        {action(next.id)}
+      </div>
+      <details className="disclosure">
+        <summary>Tutti i passi <Icon name="chevronDown" size={18} /></summary>
+        <ol className="steps">
+          {STEPS.map((s) => {
+            const done = !!app.onboarding[s.id];
+            return (
+              <li key={s.id} className={done ? 'step-done' : ''}>
+                <span className="step-mark" aria-hidden="true">{done ? <Icon name="check" size={16} /> : null}</span>
+                <span className="step-label">{s.label}<span className="sr-only">{done ? ' — completato' : ' — da fare'}</span></span>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
       <NotificationPrefs open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </section>
   );
