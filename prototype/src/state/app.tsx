@@ -80,9 +80,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       persona,
       setPersona: (p) => {
         setPersonaRaw(p);
-        const u = new URL(location.href);
-        u.searchParams.set('persona', p);
-        history.replaceState(null, '', u);
+        // In ambienti incorporati (iframe sandbox) l'URL può non essere modificabile.
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set('persona', p);
+          history.replaceState(null, '', u);
+        } catch { /* nessun problema: la persona resta nello stato */ }
       },
       demoState,
       setDemoState,
