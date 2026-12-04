@@ -526,23 +526,17 @@ td { font-variant-numeric: tabular-nums; }
   --nav-gap: 12px;
 }
 
-/* Luce di fondo: dà al vetro qualcosa da sfocare, senza disturbare la lettura */
+/* Sfondo neutro: solo variazioni minerali leggerissime, nessuna tinta gialla */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(48rem 28rem at 100% -6%, rgb(255 219 89 / .30), transparent 60%),
-    radial-gradient(36rem 26rem at -8% 30%, rgb(255 219 89 / .14), transparent 65%),
-    radial-gradient(40rem 30rem at 60% 110%, rgb(196 200 186 / .35), transparent 60%),
+    radial-gradient(60rem 30rem at 100% -10%, rgb(255 255 255 / .9), transparent 60%),
+    radial-gradient(50rem 30rem at 0% 110%, rgb(220 222 213 / .45), transparent 60%),
     var(--c-canvas);
 }
 @media (min-width: 960px) {
   .app, html { background: transparent; }
-  body::before {
-    background:
-      radial-gradient(56rem 22rem at 92% -8%, rgb(255 219 89 / .22), transparent 62%),
-      radial-gradient(40rem 24rem at 30% 120%, rgb(196 200 186 / .25), transparent 60%),
-      #fbfbf8;
-  }
+  body::before { background: radial-gradient(60rem 26rem at 30% 120%, rgb(220 222 213 / .35), transparent 60%), #fbfbf9; }
 }
 
 /* ——— Barre in vetro ——— */
@@ -580,10 +574,10 @@ body::before {
   background-color: rgb(255 255 255 / .9);
 }
 .card-accent, .callout {
-  background: linear-gradient(160deg, rgb(255 246 209 / .82), rgb(255 255 255 / .7) 70%);
+  background: rgb(255 255 255 / .78);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid rgb(255 255 255 / .8);
-  box-shadow: var(--glass-shadow), 0 0 0 1px rgb(214 180 60 / .28);
+  box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-edge);
 }
 .onb-next { background: var(--glass-strong); border-color: var(--glass-border); box-shadow: var(--glass-shadow); }
 .split-has-detail .split-detail { background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
@@ -665,7 +659,7 @@ body::before {
 @media (prefers-reduced-transparency: reduce) {
   .topbar, .mainnav, .card-accent, .callout, .onb-next, .toast, .modal, .split-has-detail .split-detail { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .topbar, .mainnav, .modal, .onb-next, .split-has-detail .split-detail { background: #fff; }
-  .card-accent, .callout { background: var(--c-yellow-soft); }
+  .card-accent, .callout { background: #fff; }
   .toast { background: var(--c-ink); }
 }
 @media (prefers-reduced-motion: reduce) {
