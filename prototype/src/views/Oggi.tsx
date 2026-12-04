@@ -1,0 +1,225 @@
+import { useState } from 'react';
+import { Icon } from '../components/Icon';
+import { EmptyState, Modal, PageHeader, StateView } from '../components/ui';
+import { directory, NOW, objectMap } from '../data/fixtures';
+import { dayLabel, dueLabel, inboxThreads, INBOX_LABEL, myMemberships, myTasks, objectSection, person, spaceName, timeLabel, visibleEvents } from '../data/selectors';
+import { useApp } from '../state/app';
+import { href } from '../state/router';
+
+const dateFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+
+interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox'; }
+
+export function Oggi() {
+  const app = useApp();
+  const { persona, objects } = app;
+  const me = person(persona);
+  const open = inboxThreads(persona, objects).filter((t) => !app.done.has(t.objectId));
+  const threads = open.filter((t) => t.needsAction);
+  const tasks = myTasks(persona, objects).filter((t) => app.taskStatus(t.objectId) !== 'fatto');
+  const events = visibleEvents(persona, objects).filter((e) => new Date(e.end) >= NOW);
+
+  // Priorità: un oggetto compare una sola volta, con il motivo più urgente.
+  const pri = new Map<string, Priority>();
+  for (const t of tasks) {
+    if (t.due <= '2026-12-05') pri.set(t.objectId, { objectId: t.objectId, title: t.obj.title, reason: dueLabel(t.due), section: 'lavoro' });
+  }
+  for (const th of threads) {
+    if (!pri.has(th.objectId)) {
+      const k = th.kinds.find((x) => x !== 'messaggio' && x !== 'aggiornamento') ?? th.latest.kind;
+      pri.set(th.objectId, { objectId: th.objectId, title: th.obj.title, reason: `${INBOX_LABEL[k]} · ${person(th.latest.fromId).name}`, section: objectSection(th.obj) });
+    }
+  }
+  const priorities = [...pri.values()];
+  const shown = priorities.slice(0, 3);
+  const isNew = persona === 'p-giulia';
+  const coordOf = directory.memberships.filter((m) => m.personId === persona && m.role === 'coordinatore' && m.status === 'attiva');
+  const greeting = NOW.getHours() < 13 ? 'Buongiorno' : 'Buonasera';
+
+  return (
+    <>
+      <PageHeader title={`${greeting}, ${me.name.split(' ')[0]}`} subtitle={dateFmt.format(NOW).replace(/^./, (c) => c.toUpperCase())} />
+      <StateView
+        label="la tua giornata"
+        isEmpty={false}
+        empty={
+          <EmptyState title="Niente da fare per oggi">
+            <p>Quando qualcuno ti menziona, ti assegna un’attività o ti invita a un evento lo trovi qui.</p>
+          </EmptyState>
+        }
+      >
+        <div className="home-grid">
+          {isNew && <Onboarding />}
+
+          {coordOf.length > 0 && <OperationsCard orgId={coordOf[0].scope.id} approvals={open.filter((t) => t.kinds.includes('richiesta')).length} />}
+
+          <section className="card" aria-labelledby="pri-h">
+            <h2 id="pri-h" className="h-section">Da fare ora</h2>
+            {shown.length === 0 ? (
+              <p className="muted">Sei in pari. Nessuna richiesta o scadenza urgente.</p>
+            ) : (
+              <ul className="prio-list">
+                {shown.map((p) => (
+                  <li key={p.objectId}>
+                    <a className="prio" href={href({ section: p.section, id: p.objectId })}>
+                      <span className="prio-title">{p.title}</span>
+                      <span className="prio-reason">{p.reason}</span>
+                      <Icon name="chevron" size={18} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {open.length > 0 && (
+              <a className="more-link" href={href({ section: 'inbox' })}>Apri l’Inbox ({open.length} da gestire)</a>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="next-h">
+            <h2 id="next-h" className="h-section">Prossimi appuntamenti</h2>
+            {events.length === 0 ? (
+              <p className="muted">Nessun evento in programma nei tuoi spazi.</p>
+            ) : (
+              <ul className="event-mini">
+                {events.slice(0, 3).map((e) => (
+                  <li key={e.objectId}>
+                    <a href={href({ section: 'agenda', id: e.objectId })}>
+                      <span className="event-when">{dayLabel(e.start)} · {timeLabel(e.start)}</span>
+                      <span className="event-title">{e.obj.title}</span>
+                      <span className="event-rsvp">{app.rsvp[e.objectId] === 'si' ? <><Icon name="check" size={14} /> Partecipi</> : 'Non hai ancora risposto'}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a className="more-link" href={href({ section: 'agenda' })}>Tutta l’agenda</a>
+          </section>
+
+          <Favorites />
+        </div>
+      </StateView>
+    </>
+  );
+}
+
+function Favorites() {
+  const app = useApp();
+  const favs = app.favorites;
+  return (
+    <section className="card" aria-labelledby="fav-h">
+      <h2 id="fav-h" className="h-section">Preferiti</h2>
+      {favs.length === 0 ? (
+        <p className="muted">Aggiungi ai preferiti spazi e contenuti che usi spesso: li ritrovi qui e nella ricerca. Usa il pulsante <Icon name="star" size={14} /> «Preferito» nella loro pagina.</p>
+      ) : (
+        <ul className="chips">
+          {favs.map((id) => {
+            const o = objectMap.get(id);
+            return (
+              <li key={id}>
+                <a className="chip" href={o ? href({ section: objectSection(o), id }) : href({ section: 'spazi', id })}>
+                  <Icon name={o ? 'star' : 'spazi'} size={16} filled={!!o} /> {o ? o.title : spaceName(id)}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function OperationsCard({ orgId, approvals }: { orgId: string; approvals: number }) {
+  const pending = directory.memberships.filter((m) => m.scope.id === orgId && m.status === 'in_attesa').length;
+  return (
+    <section className="card card-accent" aria-labelledby="ops-h">
+      <h2 id="ops-h" className="h-section">Centro operativo · {spaceName(orgId)}</h2>
+      <ul className="stat-row">
+        <li><span className="stat-num">{pending}</span> {pending === 1 ? 'richiesta di iscrizione in attesa' : 'richieste di iscrizione in attesa'}</li>
+        <li><span className="stat-num">{approvals}</span> {approvals === 1 ? 'approvazione da decidere' : 'approvazioni da decidere'}</li>
+      </ul>
+      <a className="btn btn-primary" href={href({ section: 'spazi', id: orgId, tab: 'gestione' })}>Apri la gestione</a>
+    </section>
+  );
+}
+
+const STEPS = [
+  { id: 'profilo', label: 'Completa il profilo' },
+  { id: 'guida', label: 'Leggi la guida per chi inizia' },
+  { id: 'notifiche', label: 'Scegli quali notifiche ricevere' },
+  { id: 'evento', label: 'Rispondi al tuo primo evento' },
+];
+
+function Onboarding() {
+  const app = useApp();
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const doneCount = STEPS.filter((s) => app.onboarding[s.id]).length;
+  if (doneCount === STEPS.length) {
+    return (
+      <section className="card card-accent" aria-labelledby="onb-h">
+        <h2 id="onb-h" className="h-section">Primi passi completati</h2>
+        <p>Ottimo inizio. Da qui in avanti trovi in questa pagina solo ciò che richiede la tua attenzione.</p>
+      </section>
+    );
+  }
+  const membership = myMemberships(app.persona)[0];
+  return (
+    <section className="card card-accent" aria-labelledby="onb-h">
+      <h2 id="onb-h" className="h-section">Benvenuta in {spaceName(membership.scope.id)}</h2>
+      <p>Quattro passi per orientarti. Puoi farli quando vuoi.</p>
+      <p className="progress-text" id="onb-progress">{doneCount} di {STEPS.length} completati</p>
+      <progress max={STEPS.length} value={doneCount} aria-labelledby="onb-progress" />
+      <ol className="steps">
+        {STEPS.map((s) => {
+          const done = !!app.onboarding[s.id];
+          return (
+            <li key={s.id} className={done ? 'step-done' : ''}>
+              <span className="step-mark" aria-hidden="true">{done ? <Icon name="check" size={16} /> : null}</span>
+              <span className="step-label">{s.label}<span className="sr-only">{done ? ' — completato' : ' — da fare'}</span></span>
+              {!done && s.id === 'guida' && (
+                <a className="btn btn-small btn-secondary" href={href({ section: 'lavoro', id: 'doc-guida' })} onClick={() => app.completeStep('guida')}>Apri</a>
+              )}
+              {!done && s.id === 'notifiche' && (
+                <button className="btn btn-small btn-secondary" onClick={() => setPrefsOpen(true)}>Scegli</button>
+              )}
+              {!done && s.id === 'evento' && (
+                <a className="btn btn-small btn-secondary" href={href({ section: 'agenda', id: 'ev-formazione' })}>Vedi</a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <NotificationPrefs open={prefsOpen} onClose={() => setPrefsOpen(false)} />
+    </section>
+  );
+}
+
+function NotificationPrefs({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const app = useApp();
+  const [mode, setMode] = useState('importanti');
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Quali notifiche vuoi ricevere?"
+      footer={<>
+        <button className="btn btn-secondary" onClick={onClose}>Annulla</button>
+        <button className="btn btn-primary" onClick={() => { app.completeStep('notifiche'); app.notify('Preferenze salvate. Puoi cambiarle quando vuoi.'); onClose(); }}>Salva</button>
+      </>}
+    >
+      <fieldset className="radio-list">
+        <legend>Ricevi una notifica per…</legend>
+        {[
+          ['importanti', 'Solo ciò che richiede una tua azione', 'Menzioni, richieste, attività assegnate, inviti. Consigliato.'],
+          ['spazi', 'Anche le novità dei miei spazi', 'Nuovi eventi e documenti, raccolti in un riepilogo giornaliero.'],
+          ['tutto', 'Tutto', 'Ogni messaggio e aggiornamento.'],
+        ].map(([v, l, d]) => (
+          <label key={v} className="radio">
+            <input type="radio" name="notif" value={v} checked={mode === v} onChange={() => setMode(v)} />
+            <span><strong>{l}</strong><span className="hint block">{d}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="hint">Non riceverai mai la stessa notifica due volte, anche se un contenuto è condiviso in più spazi.</p>
+    </Modal>
+  );
+}

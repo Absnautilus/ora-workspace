@@ -1,0 +1,90 @@
+# 2. Proposta: architettura informativa, navigazione, design system
+
+## Principio guida: ogni cosa ha un solo posto dove si chiude
+
+Il problema principale individuato (P1, P2) è la sovrapposizione tra aggregatori. Propongo tre regole:
+
+1. **Pagina canonica unica per oggetto.** Un evento si apre in *Agenda*. Attività, documenti e discussioni si aprono in *Lavoro*. Ovunque compaiano, cioè in Inbox, Oggi, ricerca o spazio, sono **link** alla stessa pagina, mai copie. La pagina mostra «Appare in: …», così si capisce che è un oggetto solo.
+2. **Inbox = ciò che ti è stato indirizzato; Lavoro = ciò di cui sei responsabile nel tempo; Oggi = solo una selezione.** *Oggi* non è un terzo feed: mostra al massimo 3 priorità, deduplicate per oggetto e calcolate dalle altre due, più i prossimi appuntamenti.
+3. **Un oggetto = una riga in Inbox.** Le notifiche sullo stesso oggetto vengono raggruppate («+1 altro»), anche se arrivano da contesti diversi. Il caso è nel prototipo: due notifiche sulla pulizia del parco, da Gruppo Ambiente e da Circolo Navigli, producono una riga sola.
+
+## Navigazione
+
+**Cinque sezioni, rinominando Home in «Oggi».** «Home» non dice cosa contiene, «Oggi» sì, e limita le attese: niente bacheca infinita.
+
+| Sezione | Contiene | Non contiene |
+|---|---|---|
+| **Oggi** | Primi passi (nuovi iscritti), centro operativo (chi coordina), max 3 priorità, prossimi appuntamenti, preferiti | Feed, novità generiche |
+| **Inbox** | Una riga per oggetto con menzioni, richieste, messaggi, inviti. Filtri *Da gestire / Tutto / Fatto*. «Fatto» con Annulla | Il contenuto stesso, che si apre a destra su desktop e a tutta pagina su mobile |
+| **Agenda** | Calendario federato di tutti i miei spazi, filtri per spazio additivi, «solo dove partecipo», abbonamento ICS | Eventi non condivisi con me |
+| **Lavoro** | Approvazioni da decidere, attività assegnate, gruppi e progetti | Notifiche |
+| **Spazi** | I miei spazi (con ruolo), esplorazione della rete, pagina di ogni spazio. **Gestione** come sotto-sezione dello spazio, visibile solo a chi coordina | Un selettore globale di contesto |
+
+- **Mobile:** barra in basso con 5 voci da 64px, icona e testo sempre visibili. Ricerca e profilo sono in alto. Con altezza utile sotto i 480px (zoom 400%, telefono in orizzontale) le barre non sono più fisse, così non coprono il contenuto né il focus.
+- **Desktop (≥960px):** barra laterale. Inbox su due colonne (≥1100px) per lo smistamento rapido.
+- **Ricerca globale:** sempre in alto, apribile con `/` o `Ctrl+K`. Filtra con lo stesso motore di autorizzazione: non rivela l'esistenza di contenuti non autorizzati. Gli *spazi* invece sono individuabili, perché chi chiede di entrare deve poterli trovare.
+- **Centro operativo (P5)** non diventa una sesta sezione. È una **card in Oggi**, solo per chi coordina, che porta a *Spazi › [spazio] › Gestione*. Chi non coordina non vede nulla in più.
+- **Registro decisioni (P8):** propongo che sia un *tipo di oggetto* (decisione) con pagina canonica in Lavoro, filtrabile per spazio. Non è nel prototipo: è la voce B-12 del backlog.
+
+### Alternative valutate
+
+| Alternativa | Pro | Contro | Esito |
+|---|---|---|---|
+| **A. Cinque sezioni come da specifica, Home come bacheca** | Familiare | Tre aggregatori sovrapposti (P1) | Scartata nella forma, mantenuta nel numero |
+| **B. Quattro sezioni: Oggi unito a Inbox** | Una sola lista di cose da fare | L'Inbox diventa lunga; il nuovo iscritto, con Inbox quasi vuota, perde l'orientamento | Valida per utenti esperti; da testare con B-15 |
+| **C. Contesto prima (stile Slack): spazio corrente, poi sezioni** | Spazi molto autonomi | Errori di modalità (P3); per vedere la propria settimana servono N cambi di spazio | Scartata: va contro l'«ambiente personale che aggrega» (`README.md:6`) |
+| **D. Raccomandata: cinque sezioni con proprietà esplicite e contesto per oggetto** | Ogni cosa ha un posto, il contesto si vede sull'oggetto e non è uno stato globale | «Oggi» deve restare disciplinato: limite di 3 priorità | **Proposta** |
+
+## Condivisione (P4): rendere visibile l'effetto prima di salvare
+
+Il dialogo «Condividi» del prototipo:
+
+- elenco dei destinatari con diritto *per destinatario*, spiegato a parole: «vede e commenta», non solo «commento»;
+- checkbox **«Includi i N livelli sotto»**, disattivata per default (nessuna eredità indiscriminata);
+- aggiunta multipla senza chiudere il pannello; ogni aggiunta è annunciata ai lettori di schermo;
+- **effetto**: stima delle persone raggiunte e **verifica dei conflitti** (duplicati, diritti più bassi coperti da altri più alti, condivisioni molto ampie con modifica);
+- **«Controlla l'accesso di una persona»**: risponde a «perché X vede o non vede questo?» indicando le concessioni che contano;
+- dopo il salvataggio, conferma con **Annulla**.
+
+Il motore (`prototype/src/auth/engine.ts`) è una **simulazione** per spiegare le regole. In produzione la stessa logica va in Postgres: policy RLS che richiamano una funzione `effective_right(person, object)`, applicata a tutte le tabelle, viste di ricerca, notifiche e allegati in storage. Le analytics vanno servite solo da viste aggregate con soglia minima.
+
+## Design system
+
+**Direzione «rete civica», con una regola d'uso del giallo:**
+
+| Token | Valore | Uso | Contrasto misurato |
+|---|---|---|---|
+| `--c-ink` | #242620 | Testo, pulsanti primari, bordi forti | 15,3:1 su bianco |
+| `--c-ink-2` | #5C5F55 | Testo secondario | 6,5:1 su bianco, 5,9:1 su minerale |
+| `--c-line` | #6E7166 | Bordi dei controlli | 4,98:1 (≥3:1 richiesto) |
+| `--c-yellow` | #FFDB59 | **Solo superficie** con testo carbone: stato attivo, selezione, ombra delle card in evidenza | 11,3:1 con carbone; **1,35:1 su bianco: mai usato come testo o icona** |
+| `--c-mineral` | #F3F4F0 | Sfondo | — |
+| Stato | danger #B3261E, success #1E6B3A, warn #8A5A00, info #1F4E8C | Sempre insieme a **icona e testo** | ≥5,9:1 |
+
+- **Stati non affidati al colore:** stato attivo nella navigazione con pastiglia gialla *e* barretta; filtri attivi con sfondo pieno *e* spunta ✓; stati delle attività con icona, testo e bordo; «Azione richiesta» come etichetta testuale.
+- **Forme:** angoli 10/16px, card in evidenza con bordo carbone e ombra gialla piena (riconoscibile, non SaaS generico). I cerchi concentrici compaiono solo nel logo e negli stati vuoti.
+- **Target:** 44px minimi per tutto ciò che è interattivo, compresi chip, filtri e pulsanti piccoli.
+- **Tipografia:** font di sistema (zero download, ottima leggibilità), titoli 800, testo base 16px, interlinea 1,5.
+- **Movimento:** solo con `prefers-reduced-motion: no-preference`; nessuna informazione veicolata dall'animazione.
+- **Contrasto forzato:** regole `forced-colors` per mantenere distinguibili gli stati.
+
+## Modelli di interazione standard (per ridurre il carico cognitivo)
+
+| Situazione | Pattern scelto | Perché |
+|---|---|---|
+| Scelte esclusive (RSVP, preferenze) | Radio nativi stilizzati | Frecce e lettori di schermo funzionano senza ARIA aggiuntivo |
+| Filtri combinabili | Pulsanti `aria-pressed` + spunta visibile | Stato annunciato e visibile anche senza colore |
+| Gerarchia territoriale | Elenco annidato con pulsanti di espansione | Più robusto di `role=tree`, nessuna scorciatoia da imparare |
+| Riordino o spostamento (futuro) | Select di stato o pulsanti «Sposta su/giù», mai solo drag and drop | Criterio 2.5.7 |
+| Azioni reversibili | Esecuzione immediata + toast con **Annulla** | Meno conferme bloccanti, meno passaggi |
+| Azioni distruttive o di ampia portata | Avviso inline prima di salvare, come nella verifica dei conflitti | Prevenzione degli errori senza un modale in più |
+| Feedback | Live region `role=status` sempre presente; errori `role=alert` con «Riprova» | Esito annunciato senza spostare il focus |
+
+## Effetto atteso sulla frizione (da validare con test)
+
+| Compito | Prima (ipotesi su specifica non vincolata) | Proposta |
+|---|---|---|
+| Approvare una richiesta | Trovarla tra Home, Inbox o Lavoro, aprirla, approvare | Oggi → richiesta → **Approva** (2 tocchi da apertura app) |
+| Vedere i miei eventi di tutti gli spazi | Cambiare spazio N volte | Agenda (1 tocco), filtri opzionali |
+| Capire perché un collega non vede un documento | Chiedere a un amministratore | Condividi → «Controlla l'accesso» |
+| Nuovo iscritto: orientarsi | Cercare l'onboarding in Spazi | Primi passi in Oggi, 4 passi con stato |

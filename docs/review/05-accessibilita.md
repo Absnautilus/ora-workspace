@@ -1,0 +1,75 @@
+# 5. Audit di accessibilità e piano di test
+
+**Obiettivo: WCAG 2.2 AA. Stato: non dichiaro conformità.** Le verifiche automatiche sono superate, ma quelle manuali con tecnologie assistive reali **non sono ancora state eseguite**. Senza di esse la conformità non è dimostrata.
+
+## Verifiche automatiche eseguite (4 dicembre 2026, Chromium headless)
+
+| Verifica | Strumento | Ambito | Esito |
+|---|---|---|---|
+| Regole WCAG 2.0/2.1/2.2 A e AA + best practice | axe-core 4.14 via `@axe-core/playwright` (`tests/a11y.mjs`) | 3 persone × 10 percorsi × 2 viewport; 3 stati forzati × 3 viste × 2 viewport; dialoghi di condivisione e ricerca; zoom 400% simulato | **85 controlli, 0 violazioni** |
+| Reflow senza scorrimento orizzontale a 320 CSS px (1.4.10) | Script (scrollWidth vs clientWidth) | Stesse pagine a 320×640 e 320×200 | **0 overflow**. La tabella analytics scorre nel proprio contenitore, che è focalizzabile ed etichettato: eccezione ammessa per i dati tabellari. |
+| Percorsi da tastiera | Playwright (`tests/keyboard.mjs`) | 1280px e 375px | **Superati**: skip link primo nel Tab, focus al titolo; `/` e Ctrl+K aprono la ricerca; Esc chiude; focus nel modale e mai sulla pagina sottostante; ritorno del focus al pulsante di apertura; esito annunciato nella live region; nessun elemento focalizzato coperto dalle barre fisse. |
+| Logica di autorizzazione | Vitest (`src/auth/engine.test.ts`) | 13 casi | **Superati** |
+| Contrasto dei token | Calcolo con la formula WCAG (tabella in `02-proposta.md`) | Coppie testo/sfondo e controlli/sfondo | Tutte ≥4,5:1 per il testo, ≥3:1 per i controlli; il giallo è escluso da testo e icone |
+
+**Limiti delle verifiche automatiche.** axe ha restituito `color-contrast` come *incomplete* su alcuni nodi: testo su ombre, pseudo-elementi o sovrapposizioni, che non sa calcolare. Vanno controllati a mano. axe non verifica l'ordine logico, la qualità delle etichette, la comprensibilità degli annunci né l'uso reale con lettori di schermo.
+
+Riproduzione:
+
+```bash
+cd prototype && npm install && npm test && npm run build
+```
+
+```bash
+cd prototype && npm run preview
+```
+
+```bash
+cd prototype && npm run test:a11y && node tests/keyboard.mjs
+```
+
+## Scelte progettuali per criterio
+
+| Criterio | Implementazione nel prototipo |
+|---|---|
+| 1.3.1 Info e relazioni | Landmark (`header`, `nav` etichettata, `main`), titoli gerarchici per vista, `dl` per i dati dell'oggetto, `fieldset/legend` per i gruppi di scelte, tabella con `caption`, `th scope` |
+| 1.4.1 Uso del colore | Stati con testo e icona; navigazione attiva con forma (barretta) oltre al colore; filtri con ✓ |
+| 1.4.3 / 1.4.11 Contrasto | Token misurati; giallo solo come superficie |
+| 1.4.10 Reflow | Layout fluido a 320px; barre non fisse con altezza utile < 480px |
+| 1.4.12 Spaziatura del testo | Nessuna altezza fissa sui contenitori di testo (da verificare manualmente con bookmarklet) |
+| 1.4.13 Contenuto al passaggio | Nessun tooltip informativo indispensabile |
+| 2.1.1 Tastiera | Solo elementi nativi interattivi; nessun drag and drop |
+| 2.2.1 Tempo regolabile | Toast di 8s con chiusura manuale e azione Annulla; l'informazione resta comunque visibile nello stato della pagina |
+| 2.4.1 Salto blocchi | Skip link «Vai al contenuto» |
+| 2.4.3 Ordine del focus / 2.4.7 Focus visibile | Ordine del DOM coerente; anello di 3px carbone (giallo su sfondo scuro) |
+| 2.4.11 Focus non oscurato | `scroll-padding` pari alle barre fisse; test automatico |
+| 2.5.7 Trascinamento | Nessuna interazione a trascinamento; cambi di stato tramite select |
+| 2.5.8 Dimensione del target | Minimo 44×44px per tutti i controlli |
+| 3.2.3 Navigazione coerente | Stesse 5 voci, stessa posizione su tutte le pagine |
+| 3.3.1 / 3.3.3 Errori | `aria-invalid`, messaggio testuale collegato, suggerimento di correzione |
+| 4.1.3 Messaggi di stato | Live region `role=status` sempre nel DOM; errori `role=alert`; conteggi dei filtri annunciati |
+| Riduzione movimento | Animazioni solo con `prefers-reduced-motion: no-preference` |
+| Contrasto forzato | Regole `forced-colors: active` |
+
+## Problemi noti e rischi aperti
+
+| # | Problema | Gravità | Azione |
+|---|---|---|---|
+| A1 | Su desktop, con un elemento aperto, l'Inbox mostra due `h1` (elenco e dettaglio). Non è una violazione, ma può confondere la navigazione per titoli. | Bassa | Valutare `h2` per il dettaglio in vista divisa dopo il test con lettori di schermo |
+| A2 | Il focus sul titolo al cambio vista è programmatico: con alcuni lettori di schermo l'annuncio può essere doppio o assente | Media | Verificare con NVDA, VoiceOver e TalkBack; in alternativa annuncio in live region |
+| A3 | I risultati di ricerca sono link semplici, non una combobox con frecce: più semplice e robusto, ma richiede Tab | Bassa | Raccogliere feedback; non introdurre una combobox ARIA senza test |
+| A4 | Le «card cliccabili» usano un link esteso con `::after`: verificare la selezione del testo e la lettura con la navigazione per link | Bassa | Test manuale |
+| A5 | Font di sistema: la resa di Android e Windows non è verificata visivamente | Bassa | Test su dispositivi reali |
+
+## Piano di verifiche manuali (da eseguire, non ancora fatte)
+
+| Area | Configurazione | Compiti | Criterio di superamento |
+|---|---|---|---|
+| Tastiera | Chrome, Firefox, Safari desktop | Per ogni persona: approvare, condividere con 2 destinatari e discendenti, rispondere a un evento, segnare Fatto e annullare | Tutto completabile senza mouse; focus sempre visibile e mai nascosto |
+| Lettori di schermo | NVDA + Firefox, JAWS + Chrome, VoiceOver macOS + Safari, VoiceOver iOS, TalkBack Android | Stessi compiti; navigazione per titoli e landmark; ascolto degli annunci di toast, filtri e conflitti | Compito completato; ogni cambiamento di stato annunciato una volta, con testo comprensibile |
+| Zoom e reflow | Zoom browser 200% e 400% a 1280px; testo al 200% su iOS/Android | Lettura e uso di Oggi, Inbox, dialogo Condividi | Nessuna perdita di contenuto o funzione; nessuno scorrimento orizzontale (salvo la tabella) |
+| Spaziatura del testo | Bookmarklet text-spacing (1.4.12) | Tutte le viste | Nessun testo tagliato o sovrapposto |
+| Contrasto | Colour Contrast Analyser sui nodi segnalati *incomplete* da axe; modalità ad alto contrasto di Windows | Stati, badge, toast, chip | ≥4,5:1 per il testo, ≥3:1 per i componenti; stati distinguibili in forced colors |
+| Touch | iPhone SE (320pt), Android medio, tablet | Uso con una mano, pollice; VoiceOver/TalkBack con gesti | Target ≥44px; nessun tocco accidentale sulla barra in basso |
+| Movimento | `prefers-reduced-motion: reduce` attivo | Aprire toast, espandere l'albero | Nessuna animazione |
+| Cognitivo | 5 persone per profilo (B-15) | Compiti della proposta | Tasso di completamento ≥80%; nessun errore di contesto (pubblicazione nello spazio sbagliato) |

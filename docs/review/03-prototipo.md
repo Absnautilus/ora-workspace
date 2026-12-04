@@ -1,0 +1,48 @@
+# 3. Prototipo
+
+Cartella: [`prototype/`](../../prototype). React 19, TypeScript, Vite. **Solo dati sintetici** (`prototype/src/data/fixtures.ts`). Nessun backend: l'autorizzazione è simulata nel client **soltanto per illustrare le regole**.
+
+## Avvio
+
+```bash
+cd prototype
+npm install
+npm run dev
+```
+
+Pulsante **Demo** in alto a destra: cambia persona e forza gli stati (caricamento, errore, vuoto). Gli stessi valori si passano nell'URL, per esempio `?persona=p-giulia&stato=vuoto#/lavoro`.
+
+## Persone fittizie
+
+| Persona | Ruolo | Cosa provare |
+|---|---|---|
+| **Giulia Ferri** (`p-giulia`) | Nuova iscritta, Circolo Navigli | *Oggi*: primi passi (guida, preferenze di notifica, risposta al primo evento). *Lavoro*: stato vuoto che spiega come arrivano le attività. *Preferiti*: stato vuoto istruttivo. |
+| **Marco Bellini** (`p-marco`) | Volontario del circolo, Gruppo Ambiente, Progetto Scuole | *Inbox*: due notifiche sulla stessa pulizia del parco, da due spazi, in **una sola riga**. *Agenda*: filtri per spazio. *Lavoro*: cambio di stato con Annulla. Vede il «Direttivo» perché invitato personalmente. |
+| **Sara Conti** (`p-sara`) | Coordinatrice provinciale | *Oggi*: centro operativo. *Inbox → Richiesta sala*: **Approva**. **Condividi**: aggiungi «ORA! Lombardia», attiva i discendenti, imposta «Modifica» e guarda la verifica dei conflitti; «Controlla l'accesso» di una persona. *Spazi › Milano Provincia › Gestione*: richieste di iscrizione e analytics aggregate con soppressione sotto 5. |
+
+## Regole di autorizzazione dimostrate
+
+- **Default deny:** `#/lavoro/ev-torino` mostra «Contenuto non disponibile» a tutte e tre le persone. Il messaggio è identico per «non esiste» e «non autorizzato».
+- **Nessuna eredità dall'alto:** Sara coordina la provincia ma **non** vede il direttivo riservato del Circolo Navigli.
+- **Discendenti facoltativi:** Giulia vede la «Formazione» (condivisa con la provincia *e sotto-livelli*), non il «Coordinamento provinciale» (condiviso solo con la provincia).
+- **Revoca dinamica:** Sara ha una membership *sospesa* nel Gruppo Ambiente, quindi la notifica sul budget del gruppo non compare in Inbox.
+- **Additività:** Sara ha «modifica» sul report tramite concessione personale, anche se il gruppo ha solo «commento».
+
+Test unitari del motore: `npm test` (13 test).
+
+## Stati coperti
+
+| Stato | Dove | Comportamento |
+|---|---|---|
+| Caricamento | Ogni vista (Demo → Caricamento) | Scheletro decorativo + `role=status` «Caricamento di … in corso», `aria-busy` |
+| Errore | Ogni vista (Demo → Errore) | `role=alert`, spiegazione, rassicurazione («i dati salvati non sono persi»), **Riprova** |
+| Vuoto | Inbox, Agenda (anche per filtri), Lavoro, Preferiti, Spazi | Spiega *perché* è vuoto e *cosa fare*; per i filtri offre «Mostra tutti gli eventi» |
+| Successo | RSVP, cambio stato, Fatto, approvazione, condivisione, iscrizioni, messaggi | Toast in live region con **Annulla** dove reversibile; durata 8s, chiusura manuale |
+| Errore di input | Messaggio vuoto in Discussione | `aria-invalid`, messaggio collegato con `aria-describedby`, focus sul campo |
+| Non autorizzato | Link a oggetti non accessibili | Pagina neutra senza fuga d'informazioni |
+
+## Limiti dichiarati
+
+- I dati non sono persistiti: il ricaricamento della pagina riporta allo stato iniziale.
+- Mancano: creazione di nuovi contenuti, allegati, registro decisioni, impostazioni del profilo, PWA/offline, notifiche push.
+- L'autorizzazione nel client **non è sicurezza**: è solo spiegazione. In produzione deve stare nel database.

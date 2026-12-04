@@ -1,0 +1,125 @@
+import { can, effectiveRight, visibleTo } from '../auth/engine';
+import type { Membership, SharedObject } from '../auth/types';
+import { directory as dir, events, inbox, messages, NOW, tasks, type InboxEntry, type InboxKind } from './fixtures';
+
+export const person = (id: string) => dir.people.find((p) => p.id === id)!;
+export const org = (id: string) => dir.orgs.find((o) => o.id === id);
+export const group = (id: string) => dir.groups.find((g) => g.id === id);
+
+export function scopeName(s: { type: 'org' | 'group'; id: string }): string {
+  return (s.type === 'org' ? org(s.id)?.name : group(s.id)?.name) ?? s.id;
+}
+
+export const spaceName = (id: string) => org(id)?.name ?? group(id)?.name ?? id;
+
+export function myMemberships(personId: string): Membership[] {
+  return dir.memberships.filter((m) => m.personId === personId && m.status === 'attiva');
+}
+
+/** Contesti in cui lo STESSO oggetto appare (nessuna copia). */
+export function contextsOf(o: SharedObject): string[] {
+  const out = [scopeName(o.homeScope)];
+  for (const g of o.grants) {
+    if (g.subject.type === 'person') continue;
+    const n = scopeName(g.subject);
+    if (!out.includes(n)) out.push(g.subject.type === 'org' && g.subject.includeDescendants ? `${n} e sotto-livelli` : n);
+  }
+  return out;
+}
+
+export function visibleEvents(personId: string, objs: Map<string, SharedObject>) {
+  return visibleTo(dir, personId, objs, events)
+    .map((e) => ({ ...e, obj: objs.get(e.objectId)! }))
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+export function myTasks(personId: string, objs: Map<string, SharedObject>) {
+  return visibleTo(dir, personId, objs, tasks)
+    .filter((t) => t.assigneeId === personId)
+    .map((t) => ({ ...t, obj: objs.get(t.objectId)! }))
+    .sort((a, b) => a.due.localeCompare(b.due));
+}
+
+export interface Thread {
+  objectId: string;
+  obj: SharedObject;
+  entries: InboxEntry[];
+  latest: InboxEntry;
+  kinds: InboxKind[];
+  needsAction: boolean;
+}
+
+const ACTION_KINDS: InboxKind[] = ['richiesta', 'menzione', 'assegnazione', 'invito'];
+
+/** Inbox unificata: una riga per oggetto, notifiche raggruppate e filtrate per permessi. */
+export function inboxThreads(personId: string, objs: Map<string, SharedObject>): Thread[] {
+  const mine = visibleTo(dir, personId, objs, inbox.filter((i) => i.recipientId === personId));
+  const by = new Map<string, InboxEntry[]>();
+  for (const e of mine) by.set(e.objectId, [...(by.get(e.objectId) ?? []), e]);
+  return [...by.entries()]
+    .map(([objectId, entries]) => {
+      entries.sort((a, b) => b.at.localeCompare(a.at));
+      const kinds = [...new Set(entries.map((e) => e.kind))];
+      return { objectId, obj: objs.get(objectId)!, entries, latest: entries[0], kinds, needsAction: kinds.some((k) => ACTION_KINDS.includes(k)) };
+    })
+    .sort((a, b) => b.latest.at.localeCompare(a.latest.at));
+}
+
+export function messagesFor(objectId: string, extra: { objectId: string; authorId: string; text: string; at: string }[]) {
+  return [...messages, ...extra].filter((m) => m.objectId === objectId).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+export function searchAll(personId: string, objs: Map<string, SharedObject>, q: string) {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return { objects: [], spaces: [] };
+  const found = [...objs.values()].filter((o) => o.title.toLowerCase().includes(needle) && can(dir, personId, o, 'lettura'));
+  // Gli spazi sono individuabili (directory pubblica interna), i contenuti no.
+  const spaces = [...dir.orgs, ...dir.groups].filter((s) => s.name.toLowerCase().includes(needle));
+  return { objects: found, spaces };
+}
+
+export const rightOf = (personId: string, o: SharedObject) => effectiveRight(dir, personId, o);
+
+// ——— Date in italiano, sempre in testo (mai solo colore) ———
+const dayFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const timeFmt = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+export function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const tomorrow = new Date(NOW);
+  tomorrow.setDate(NOW.getDate() + 1);
+  if (sameDay(d, NOW)) return 'Oggi';
+  if (sameDay(d, tomorrow)) return 'Domani';
+  const s = dayFmt.format(d);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+export const timeLabel = (iso: string) => timeFmt.format(new Date(iso));
+export function relative(iso: string): string {
+  const mins = Math.round((NOW.getTime() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return 'adesso';
+  if (mins < 60) return `${mins} min fa`;
+  const h = Math.round(mins / 60);
+  if (h < 24) return `${h} h fa`;
+  return dayLabel(iso).toLowerCase() === 'oggi' ? 'oggi' : `${Math.round(h / 24)} g fa`;
+}
+export const dueLabel = (iso: string) => {
+  const l = dayLabel(iso + 'T12:00');
+  return l === 'Oggi' ? 'Scade oggi' : l === 'Domani' ? 'Scade domani' : `Scade ${l.toLowerCase()}`;
+};
+
+export const KIND_LABEL: Record<SharedObject['kind'], string> = {
+  evento: 'Evento', attivita: 'Attività', documento: 'Documento', discussione: 'Discussione', progetto: 'Progetto',
+};
+export const INBOX_LABEL: Record<InboxKind, string> = {
+  menzione: 'Ti ha menzionato', richiesta: 'Richiesta di approvazione', messaggio: 'Messaggio',
+  aggiornamento: 'Aggiornamento', invito: 'Invito', assegnazione: 'Assegnata a te',
+};
+
+/** Dove si apre un oggetto: sempre la sua pagina canonica, unica. */
+export function objectSection(o: SharedObject): 'agenda' | 'lavoro' {
+  return o.kind === 'evento' ? 'agenda' : 'lavoro';
+}
+
+import { descriptions } from './fixtures';
+export const descriptionOf = (id: string) => descriptions[id] ?? '';

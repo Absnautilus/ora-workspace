@@ -1,0 +1,132 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Grant, SharedObject } from '../auth/types';
+import { favoritesByPerson, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
+
+export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara';
+export const PERSONAS: { id: PersonaId; label: string; descr: string }[] = [
+  { id: 'p-giulia', label: 'Giulia — nuova iscritta', descr: 'Iscritta da 2 giorni al Circolo Navigli' },
+  { id: 'p-marco', label: 'Marco — collaboratore', descr: 'Volontario, Gruppo Ambiente, Progetto Scuole Aperte' },
+  { id: 'p-sara', label: 'Sara — coordinatrice', descr: 'Coordina la Provincia di Milano' },
+];
+
+/** Stato forzato dal pannello demo per mostrare caricamento, errore e vuoto. */
+export type DemoState = 'reale' | 'caricamento' | 'errore' | 'vuoto';
+export type Rsvp = 'si' | 'forse' | 'no';
+
+interface Toast { id: number; text: string; undo?: () => void; }
+
+interface AppState {
+  persona: PersonaId;
+  setPersona: (p: PersonaId) => void;
+  demoState: DemoState;
+  setDemoState: (s: DemoState) => void;
+  objects: Map<string, SharedObject>;
+  setGrants: (objectId: string, grants: Grant[]) => void;
+  taskStatus: (objectId: string) => TaskStatus;
+  setTaskStatus: (objectId: string, s: TaskStatus) => void;
+  rsvp: Record<string, Rsvp | undefined>;
+  setRsvp: (objectId: string, r: Rsvp | undefined) => void;
+  done: Set<string>;
+  toggleDone: (objectId: string) => void;
+  favorites: string[];
+  toggleFavorite: (id: string) => void;
+  onboarding: Record<string, boolean>;
+  completeStep: (step: string) => void;
+  toast: Toast | null;
+  notify: (text: string, undo?: () => void) => void;
+  dismissToast: () => void;
+  extraMessages: { objectId: string; authorId: string; text: string; at: string }[];
+  addMessage: (objectId: string, text: string) => void;
+}
+
+const Ctx = createContext<AppState | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [persona, setPersonaRaw] = useState<PersonaId>(() => {
+    const p = new URLSearchParams(location.search).get('persona');
+    return (PERSONAS.find((x) => x.id === p)?.id ?? 'p-marco') as PersonaId;
+  });
+  const [demoState, setDemoState] = useState<DemoState>(() => {
+    const s = new URLSearchParams(location.search).get('stato');
+    return (['reale', 'caricamento', 'errore', 'vuoto'].includes(s ?? '') ? s : 'reale') as DemoState;
+  });
+  const [objects, setObjects] = useState(() => new Map(baseObjects));
+  const [statuses, setStatuses] = useState<Record<string, TaskStatus>>(() =>
+    Object.fromEntries(baseTasks.map((t) => [t.objectId, t.status])),
+  );
+  const [rsvpByPersona, setRsvpByPersona] = useState<Record<string, Record<string, Rsvp | undefined>>>({
+    'p-marco': { 'ev-pulizia': 'si' },
+  });
+  const [doneByPersona, setDoneByPersona] = useState<Record<string, string[]>>({});
+  const [favs, setFavs] = useState(favoritesByPerson);
+  const [onboarding, setOnboarding] = useState<Record<string, boolean>>({ profilo: true });
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [extraMessages, setExtra] = useState<AppState['extraMessages']>([]);
+  const toastTimer = useRef<number | undefined>(undefined);
+
+  const notify = useCallback((text: string, undo?: () => void) => {
+    window.clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text, undo });
+    // Tempo lungo e sospeso al focus (vedi Toast): WCAG 2.2.1.
+    toastTimer.current = window.setTimeout(() => setToast(null), 8000);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  const value = useMemo<AppState>(() => {
+    const rsvp = rsvpByPersona[persona] ?? {};
+    const done = new Set(doneByPersona[persona] ?? []);
+    return {
+      persona,
+      setPersona: (p) => {
+        setPersonaRaw(p);
+        const u = new URL(location.href);
+        u.searchParams.set('persona', p);
+        history.replaceState(null, '', u);
+      },
+      demoState,
+      setDemoState,
+      objects,
+      setGrants: (id, grants) =>
+        setObjects((m) => {
+          const n = new Map(m);
+          const o = n.get(id);
+          if (o) n.set(id, { ...o, grants });
+          return n;
+        }),
+      taskStatus: (id) => statuses[id] ?? 'da_fare',
+      setTaskStatus: (id, s) => setStatuses((x) => ({ ...x, [id]: s })),
+      rsvp,
+      setRsvp: (id, r) => setRsvpByPersona((x) => ({ ...x, [persona]: { ...(x[persona] ?? {}), [id]: r } })),
+      done,
+      toggleDone: (id) =>
+        setDoneByPersona((x) => {
+          const cur = new Set(x[persona] ?? []);
+          if (cur.has(id)) cur.delete(id); else cur.add(id);
+          return { ...x, [persona]: [...cur] };
+        }),
+      favorites: favs[persona] ?? [],
+      toggleFavorite: (id) =>
+        setFavs((x) => {
+          const cur = x[persona] ?? [];
+          return { ...x, [persona]: cur.includes(id) ? cur.filter((y) => y !== id) : [...cur, id] };
+        }),
+      onboarding,
+      completeStep: (s) => setOnboarding((x) => ({ ...x, [s]: true })),
+      toast,
+      notify,
+      dismissToast: () => setToast(null),
+      extraMessages,
+      addMessage: (objectId, text) =>
+        setExtra((x) => [...x, { objectId, authorId: persona, text, at: new Date().toISOString() }]),
+    };
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useApp() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useApp fuori da AppProvider');
+  return v;
+}

@@ -1,0 +1,84 @@
+// Percorsi da tastiera automatizzati (complementari ai test manuali).
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
+const browser = await chromium.launch();
+let failed = 0;
+const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failed++; };
+const active = (page) => page.evaluate(() => {
+  const a = document.activeElement;
+  return { tag: a?.tagName, text: (a?.getAttribute('aria-label') || a?.textContent || '').trim().slice(0, 60) };
+});
+
+for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
+  const page = await browser.newPage({ viewport: vp });
+  const tag = `[${vp.width}px]`;
+  await page.goto(`${BASE}?persona=p-sara#/oggi`);
+  await page.waitForSelector('main h1 >> visible=true');
+
+  await page.keyboard.press('Tab');
+  ok((await active(page)).text === 'Vai al contenuto', `${tag} il primo Tab raggiunge lo skip link`);
+  await page.keyboard.press('Enter');
+  ok((await active(page)).tag === 'H1', `${tag} lo skip link porta il focus al titolo della pagina`);
+
+  await page.keyboard.press('/');
+  ok(await page.locator('dialog[open]').count() === 1, `${tag} «/» apre la ricerca`);
+  await page.keyboard.type('sala');
+  ok(await page.locator('dialog[open]').getByRole('link', { name: /Richiesta sala civica/ }).count() === 1, `${tag} la ricerca trova un contenuto autorizzato`);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('direttivo');
+  ok(await page.locator('dialog[open]').getByRole('link', { name: /Direttivo/ }).count() === 0, `${tag} la ricerca non mostra contenuti non autorizzati`);
+  await page.keyboard.press('Escape');
+  ok(await page.locator('dialog[open]').count() === 0, `${tag} Esc chiude la ricerca`);
+
+  // Approvazione e condivisione con sola tastiera
+  await page.goto(`${BASE}?persona=p-sara#/lavoro/doc-sala`);
+  await page.waitForSelector('main h1 >> visible=true');
+  const share = page.getByRole('button', { name: 'Condividi' });
+  await share.focus();
+  await page.keyboard.press('Enter');
+  ok(await page.locator('dialog[open]').count() === 1, `${tag} Invio apre il dialogo di condivisione`);
+  const inDialog = await page.evaluate(() => !!document.activeElement?.closest('dialog'));
+  ok(inDialog, `${tag} il focus entra nel dialogo`);
+  // Il dialogo modale nativo rende inerte la pagina: il focus può uscire solo verso l'interfaccia del browser (body).
+  let escaped = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    escaped += await page.evaluate(() => (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('dialog') ? 1 : 0));
+  }
+  ok(escaped === 0, `${tag} il focus non raggiunge mai la pagina sotto il dialogo modale`);
+  while (!(await page.evaluate(() => !!document.activeElement?.closest('dialog')))) await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  const back = await active(page);
+  ok(back.text.includes('Condividi'), `${tag} alla chiusura il focus torna al pulsante Condividi`);
+
+  const approve = page.getByRole('button', { name: 'Approva' });
+  await approve.focus();
+  await page.keyboard.press('Enter');
+  ok((await page.locator('.toast-region').textContent()).includes('Richiesta approvata'), `${tag} l’esito dell’approvazione è annunciato nella live region`);
+
+  // Focus non oscurato dalle barre fisse (WCAG 2.4.11)
+  await page.goto(`${BASE}?persona=p-marco#/agenda`);
+  await page.waitForSelector('main h1 >> visible=true');
+  let obscured = 0;
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    obscured += await page.evaluate(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || a.closest('.topbar, .mainnav, .skip-link')) return 0;
+      const r = a.getBoundingClientRect();
+      const nav = document.querySelector('.mainnav').getBoundingClientRect();
+      const top = document.querySelector('.topbar').getBoundingClientRect();
+      const coveredByNav = getComputedStyle(document.querySelector('.mainnav')).position === 'fixed' && r.top >= nav.top;
+      const coveredByTop = r.bottom <= top.bottom;
+      return coveredByNav || coveredByTop ? 1 : 0;
+    });
+  }
+  ok(obscured === 0, `${tag} nessun elemento focalizzato completamente coperto dalle barre (${obscured})`);
+  await page.close();
+}
+
+await browser.close();
+console.log(failed ? `\n${failed} controlli falliti` : '\nTutti i controlli da tastiera superati');
+process.exit(failed ? 1 : 0);
