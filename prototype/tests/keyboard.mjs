@@ -5,7 +5,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const browser = await chromium.launch();
 let failed = 0;
-const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failed++; };
+const ok = (cond, msg, info = '') => { console.log(`${cond ? '✓' : '✗'} ${msg}${!cond && info ? ` — ${info}` : ''}`); if (!cond) failed++; };
+// Dopo un cambio di vista l'app sposta il focus sul titolo al fotogramma successivo: aspettiamo che sia avvenuto.
+const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const active = (page) => page.evaluate(() => {
   const a = document.activeElement;
   return { tag: a?.tagName, text: (a?.getAttribute('aria-label') || a?.textContent || '').trim().slice(0, 60) };
@@ -16,6 +18,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   const tag = `[${vp.width}px]`;
   await page.goto(`${BASE}?persona=p-sara#/oggi`);
   await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
 
   await page.keyboard.press('Tab');
   ok((await active(page)).text === 'Vai al contenuto', `${tag} il primo Tab raggiunge lo skip link`);
@@ -35,6 +38,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   // Approvazione e condivisione con sola tastiera
   await page.goto(`${BASE}?persona=p-sara#/lavoro/doc-sala`);
   await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
   const share = page.getByRole('button', { name: 'Condividi' });
   await share.focus();
   await page.keyboard.press('Enter');
@@ -48,10 +52,11 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
     escaped += await page.evaluate(() => (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('dialog') ? 1 : 0));
   }
   ok(escaped === 0, `${tag} il focus non raggiunge mai la pagina sotto il dialogo modale`);
-  while (!(await page.evaluate(() => !!document.activeElement?.closest('dialog')))) await page.keyboard.press('Tab');
+  // Torna dentro il dialogo (limite di sicurezza: il test non deve mai bloccarsi).
+  for (let i = 0; i < 60 && !(await page.evaluate(() => !!document.activeElement?.closest('dialog'))); i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Escape');
   const back = await active(page);
-  ok(back.text.includes('Condividi'), `${tag} alla chiusura il focus torna al pulsante Condividi`);
+  ok(back.text.includes('Condividi'), `${tag} alla chiusura il focus torna al pulsante Condividi`, JSON.stringify(back));
 
   const approve = page.getByRole('button', { name: 'Approva' });
   await approve.focus();
@@ -62,6 +67,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   // Focus non oscurato dalle barre fisse (WCAG 2.4.11)
   await page.goto(`${BASE}?persona=p-marco#/agenda`);
   await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
   let obscured = 0;
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab');
