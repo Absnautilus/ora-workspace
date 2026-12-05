@@ -4,8 +4,8 @@ import { Icon } from '../components/Icon';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { aggregates, directory as dir, NOW, SUPPRESSION_THRESHOLD } from '../data/fixtures';
 import { dayLabel, group, myMemberships, objectSection, org, person, spaceName, timeLabel, visibleEvents, KIND_LABEL } from '../data/selectors';
-import { LevelPips, SpaceMark, SpaceTypeLabel } from '../components/Space';
-import { levelOf, SPACE_LABEL, spaceKind } from '../data/selectors';
+import { LevelPips, SpaceChip, SpaceMark, SpaceTypeLabel } from '../components/Space';
+import { chainOf, groupsHostedBy, levelOf, rightOf, RIGHT_LABEL, SPACE_LABEL, spaceKind } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -78,7 +78,8 @@ function Explore() {
     return (
       <ul className={depth === 0 ? 'tree' : 'tree-sub'}>
         {kids.map((o) => {
-          const hasKids = dir.orgs.some((x) => x.parentId === o.id);
+          const hostedHere = groupsHostedBy(o.id);
+          const hasKids = dir.orgs.some((x) => x.parentId === o.id) || hostedHere.length > 0;
           const isOpen = open.has(o.id);
           return (
             <li key={o.id}>
@@ -92,7 +93,25 @@ function Explore() {
                 <a href={href({ section: 'spazi', id: o.id })}>{o.name}</a>
                 <SpaceTypeLabel id={o.id} />
               </div>
-              {hasKids && isOpen && render(o.id, depth + 1)}
+              {hasKids && isOpen && (
+                <>
+                  {render(o.id, depth + 1)}
+                  {hostedHere.length > 0 && (
+                    <ul className="tree-sub tree-groups">
+                      {hostedHere.map((g) => (
+                        <li key={g.id}>
+                          <div className="tree-row">
+                            <span className="tree-spacer" aria-hidden="true" />
+                            <SpaceMark id={g.id} size="sm" />
+                            <a href={href({ section: 'spazi', id: g.id })}>{g.name}</a>
+                            <SpaceTypeLabel id={g.id} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
             </li>
           );
         })}
@@ -112,19 +131,23 @@ function Explore() {
   );
 }
 
-/** Scala dei livelli: dove si colloca lo spazio nella gerarchia, con link ai livelli superiori. */
+/** Scala dei livelli: dove si colloca lo spazio nella gerarchia, con link ai livelli superiori.
+ *  Un gruppo locale compare appeso allo spazio che lo ospita. */
 function Ladder({ id }: { id: string }) {
-  const chain = [...ancestorsOf(dir, id).reverse(), id];
+  const chain = chainOf(id);
   return (
-    <nav aria-label="Livelli territoriali">
+    <nav aria-label="Dove si colloca">
       <ol className="ladder">
-        {chain.map((x, i) => (
-          <li key={x} style={{ '--i': i } as React.CSSProperties}>
-            <SpaceMark id={x} size="sm" />
-            {x === id ? <span className="is-here" aria-current="page">{spaceName(x)}</span> : <a href={href({ section: 'spazi', id: x })}>{spaceName(x)}</a>}
-            <span className="lvl"><span className="sr-only">Livello {levelOf(x)}, </span>{SPACE_LABEL[spaceKind(x)]}</span>
-          </li>
-        ))}
+        {chain.map((x, i) => {
+          const lvl = levelOf(x);
+          return (
+            <li key={x} style={{ '--i': i } as React.CSSProperties} className={lvl ? '' : 'ladder-nested'}>
+              <SpaceMark id={x} size="sm" />
+              {x === id ? <span className="is-here" aria-current="page">{spaceName(x)}</span> : <a href={href({ section: 'spazi', id: x })}>{spaceName(x)}</a>}
+              <span className="lvl">{lvl ? <><span className="sr-only">Livello {lvl}, </span>{SPACE_LABEL[spaceKind(x)]}</> : `${SPACE_LABEL[spaceKind(x)]} locale`}</span>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
@@ -140,7 +163,6 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
   const membership = dir.memberships.find((m) => m.personId === app.persona && m.scope.id === id && m.status === 'attiva');
   const isCoord = membership?.role === 'coordinatore';
   const current = tab === 'gestione' && isCoord ? 'gestione' : 'panoramica';
-  const path = o ? ancestorsOf(dir, o.id).reverse().map((x) => org(x)!.name) : [`Ospitato da ${spaceName(g!.hostOrgId)}`];
   const isFav = app.favorites.includes(id);
 
   return (
@@ -148,7 +170,7 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
       <PageHeader
         title={spaceName(id)}
         back={{ href: href({ section: 'spazi' }), label: 'Spazi' }}
-        subtitle={g ? path[0] : undefined}
+        subtitle={g ? `${SPACE_LABEL[spaceKind(id)]} di ${spaceName(g.hostOrgId)}` : undefined}
         actions={
           <button className="btn btn-secondary" aria-pressed={isFav} onClick={() => { app.toggleFavorite(id); app.notify(isFav ? 'Rimosso dai preferiti.' : 'Aggiunto ai preferiti.'); }}>
             <Icon name="star" filled={isFav} /> {isFav ? 'Nei preferiti' : 'Preferito'}
@@ -160,7 +182,6 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
         <SpaceTypeLabel id={id} />
         <LevelPips id={id} />
       </div>
-      {o && o.parentId && <Ladder id={id} />}
       {isCoord && (
         <nav className="subnav" aria-label={`Sezioni di ${spaceName(id)}`}>
           <a href={href({ section: 'spazi', id })} aria-current={current === 'panoramica' ? 'page' : undefined}>Panoramica</a>
@@ -177,10 +198,16 @@ function Overview({ id, member, role }: { id: string; member: boolean; role?: st
   const [requested, setRequested] = useState(false);
   const scoped = [...app.objects.values()].filter((x) => (x.homeScope.id === id || x.grants.some((g) => g.subject.id === id)) && can(dir, app.persona, x, 'lettura'));
   const evs = visibleEvents(app.persona, app.objects).filter((e) => scoped.some((s) => s.id === e.objectId) && new Date(e.end) >= NOW);
-  const others = scoped.filter((s) => s.kind !== 'evento');
+  const isGroup = !!group(id);
+  // Per un gruppo: le risorse nate altrove e condivise esplicitamente con il gruppo.
+  const shared = isGroup ? scoped.filter((s) => s.kind !== 'evento' && s.homeScope.id !== id) : [];
+  const others = scoped.filter((s) => s.kind !== 'evento' && !shared.includes(s));
+  const hosted = groupsHostedBy(id);
 
   return (
     <StateView label="lo spazio" isEmpty={false} empty={<EmptyState title="Ancora nessun contenuto in questo spazio" />}>
+     <div className="space-layout">
+      <div className="space-main">
       {member ? (
         <p className="pill-line"><Icon name="check" size={16} /> Ne fai parte · {ROLE[role!]}</p>
       ) : (
@@ -197,6 +224,24 @@ function Overview({ id, member, role }: { id: string; member: boolean; role?: st
           </div>
         </div>
       )}
+      {isGroup && (
+        <section aria-labelledby="sp-res" className="block">
+          <h2 id="sp-res" className="h-section">Risorse condivise con il gruppo <span className="count">{shared.length}</span></h2>
+          <p className="hint">Materiali di altri spazi messi a disposizione del gruppo. L’accesso è concesso uno per uno, non per eredità, e si può revocare.</p>
+          {shared.length === 0 ? <p className="muted">Nessuna risorsa condivisa con il gruppo, o nessuna visibile per te.</p> : (
+            <ul className="task-list">
+              {shared.map((x) => (
+                <li key={x.id} className="task has-lead">
+                  <span className="lead" aria-hidden="true"><Icon name={`kind-${x.kind}`} size={20} /></span>
+                  <a className="task-title stretched" href={href({ section: objectSection(x), id: x.id })}>{x.title}</a>
+                  <span className="task-meta"><SpaceChip id={x.homeScope.id} /> <span>{KIND_LABEL[x.kind]}</span></span>
+                  <span className="badge badge-info">{RIGHT_LABEL[rightOf(app.persona, x).right ?? 'lettura']}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section aria-labelledby="sp-ev" className="block">
         <h2 id="sp-ev" className="h-section">Prossimi eventi</h2>
         {evs.length === 0 ? <p className="muted">Nessun evento visibile per te.</p> : (
@@ -211,18 +256,45 @@ function Overview({ id, member, role }: { id: string; member: boolean; role?: st
         )}
       </section>
       <section aria-labelledby="sp-doc" className="block">
-        <h2 id="sp-doc" className="h-section">Attività, documenti e discussioni</h2>
+        <h2 id="sp-doc" className="h-section">{isGroup ? 'Lavoro del gruppo' : 'Attività, documenti e discussioni'}</h2>
         {others.length === 0 ? <p className="muted">Nessun contenuto visibile per te.</p> : (
           <ul className="task-list">
             {others.map((x) => (
-              <li key={x.id} className="task">
+              <li key={x.id} className="task has-lead">
+                <span className="lead" aria-hidden="true"><Icon name={`kind-${x.kind}`} size={20} /></span>
                 <a className="task-title stretched" href={href({ section: objectSection(x), id: x.id })}>{x.title}</a>
-                <span className="task-meta">{KIND_LABEL[x.kind]}{x.homeScope.id !== id && ` · condiviso da ${spaceName(x.homeScope.id)}`}</span>
+                <span className="task-meta">{KIND_LABEL[x.kind]}{x.homeScope.id !== id && <> · condiviso da <SpaceChip id={x.homeScope.id} /></>}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
+      </div>
+      <aside className="space-aside" aria-label="Contesto dello spazio">
+        {chainOf(id).length > 1 && <Ladder id={id} />}
+        {hosted.length > 0 && (
+          <section aria-labelledby="sp-grp" className="aside-card">
+            <h2 id="sp-grp" className="h-small">Gruppi e progetti di questo spazio <span className="count">{hosted.length}</span></h2>
+            <p className="hint">Nati qui, aperti anche ad altri territori. Vedono solo ciò che viene condiviso con loro.</p>
+            <ul className="nested-list">
+              {hosted.map((g) => {
+                const mine = dir.memberships.find((m) => m.personId === app.persona && m.scope.id === g.id && m.status === 'attiva');
+                return (
+                  <li key={g.id} className="nested-row">
+                    <SpaceMark id={g.id} />
+                    <span className="nested-main">
+                      <a className="stretched" href={href({ section: 'spazi', id: g.id })}>{g.name}</a>
+                      <span className="hint">{SPACE_LABEL[spaceKind(g.id)]} · {g.members} persone{mine ? ` · ${ROLE[mine.role]}` : ''}</span>
+                    </span>
+                    <Icon name="chevron" size={18} />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </aside>
+     </div>
     </StateView>
   );
 }

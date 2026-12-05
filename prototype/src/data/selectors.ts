@@ -171,3 +171,15 @@ export function contextIdsOf(o: SharedObject): { id: string; withDescendants: bo
   }
   return out;
 }
+
+// ——— Nidificazione: gruppi ospitati da uno spazio territoriale ———
+export const groupsHostedBy = (orgId: string) => dir.groups.filter((g) => g.hostOrgId === orgId);
+/** Catena dal nazionale fino allo spazio (un gruppo è appeso al suo spazio ospitante). */
+export function chainOf(id: string): string[] {
+  const g = group(id);
+  const base = g ? g.hostOrgId : id;
+  const up: string[] = [];
+  for (let cur = org(base); cur; cur = cur.parentId ? org(cur.parentId) : undefined) up.unshift(cur.id);
+  return g ? [...up, id] : up;
+}
+export const RIGHT_LABEL: Record<string, string> = { lettura: 'Puoi leggere', commento: 'Puoi commentare', modifica: 'Puoi modificare', gestione: 'Puoi gestire' };

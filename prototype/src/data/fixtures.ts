@@ -24,6 +24,8 @@ export const directory: Directory = {
     { id: 'g-ambiente', name: 'Gruppo Ambiente', kind: 'gruppo', hostOrgId: 'prov-mi', members: 18 },
     { id: 'g-comunicazione', name: 'Gruppo Comunicazione', kind: 'gruppo', hostOrgId: 'reg-lom', members: 11 },
     { id: 'pr-scuole', name: 'Progetto Scuole Aperte', kind: 'progetto', hostOrgId: 'com-mi', members: 9 },
+    // Gruppo locale: nidificato nel Circolo Navigli, ma con un membro di un altro circolo.
+    { id: 'g-grafica', name: 'Gruppo Grafica', kind: 'gruppo', hostOrgId: 'circ-navigli', members: 5 },
   ],
   people: [
     { id: 'p-giulia', name: 'Giulia Ferri', initials: 'GF' },
@@ -42,6 +44,7 @@ export const directory: Directory = {
     { personId: 'p-marco', scope: { type: 'org', id: 'circ-navigli' }, role: 'volontario', status: 'attiva' },
     { personId: 'p-marco', scope: { type: 'group', id: 'g-ambiente' }, role: 'collaboratore', status: 'attiva' },
     { personId: 'p-marco', scope: { type: 'group', id: 'pr-scuole' }, role: 'collaboratore', status: 'attiva' },
+    { personId: 'p-marco', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'attiva' },
 
     { personId: 'p-sara', scope: { type: 'org', id: 'prov-mi' }, role: 'coordinatore', status: 'attiva' },
     { personId: 'p-sara', scope: { type: 'org', id: 'circ-nolo' }, role: 'iscritto', status: 'attiva' },
@@ -50,6 +53,9 @@ export const directory: Directory = {
     { personId: 'p-sara', scope: { type: 'group', id: 'g-ambiente' }, role: 'collaboratore', status: 'sospesa' },
 
     { personId: 'p-luca', scope: { type: 'org', id: 'circ-navigli' }, role: 'coordinatore', status: 'attiva' },
+    { personId: 'p-luca', scope: { type: 'group', id: 'g-grafica' }, role: 'coordinatore', status: 'attiva' },
+    // Davide è del Circolo NoLo: accede alle risorse del gruppo, non a quelle riservate del Circolo Navigli.
+    { personId: 'p-davide', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'attiva' },
     { personId: 'p-anna', scope: { type: 'org', id: 'reg-lom' }, role: 'coordinatore', status: 'attiva' },
     { personId: 'p-anna', scope: { type: 'group', id: 'g-comunicazione' }, role: 'coordinatore', status: 'attiva' },
     { personId: 'p-davide', scope: { type: 'org', id: 'circ-nolo' }, role: 'volontario', status: 'attiva' },
@@ -152,6 +158,20 @@ export const objects: SharedObject[] = [
     homeScope: { type: 'group', id: 'g-ambiente' },
     grants: [{ subject: { type: 'group', id: 'g-ambiente' }, right: 'commento' }],
   }),
+  o({
+    // Risorsa del circolo condivisa ESPLICITAMENTE con il suo gruppo locale (nessuna eredità implicita).
+    id: 'doc-kit', kind: 'documento', title: 'Kit grafico del circolo', ownerId: 'p-luca',
+    homeScope: { type: 'org', id: 'circ-navigli' },
+    grants: [
+      { subject: { type: 'org', id: 'circ-navigli', includeDescendants: false }, right: 'lettura' },
+      { subject: { type: 'group', id: 'g-grafica' }, right: 'modifica' },
+    ],
+  }),
+  o({
+    id: 'at-locandina', kind: 'attivita', title: 'Locandina per l’assemblea di dicembre', ownerId: 'p-luca',
+    homeScope: { type: 'group', id: 'g-grafica' },
+    grants: [{ subject: { type: 'group', id: 'g-grafica' }, right: 'modifica' }],
+  }),
 ];
 
 export const objectMap = new Map(objects.map((x) => [x.id, x]));
@@ -173,6 +193,7 @@ export const tasks: TaskInfo[] = [
   { objectId: 'at-volantini', assigneeId: 'p-marco', due: '2026-12-05', status: 'in_corso' },
   { objectId: 'at-mappa', assigneeId: 'p-marco', due: '2026-12-12', status: 'da_fare' },
   { objectId: 'at-report', assigneeId: 'p-sara', due: '2026-12-04', status: 'in_revisione' },
+  { objectId: 'at-locandina', assigneeId: 'p-marco', due: '2026-12-08', status: 'da_fare' },
 ];
 
 export type InboxKind = 'menzione' | 'richiesta' | 'messaggio' | 'aggiornamento' | 'invito' | 'assegnazione';
@@ -226,6 +247,8 @@ export const descriptions: Record<string, string> = {
   'doc-guida': 'Come orientarsi: spazi, ruoli, calendario, a chi chiedere aiuto.',
   'ds-benvenuto': 'Spazio di presentazione per chi si è appena iscritto.',
   'doc-ambiente-budget': 'Documento interno del gruppo.',
+  'doc-kit': 'Logo, colori, caratteri e modelli per locandine e social del Circolo Navigli.',
+  'at-locandina': 'Formato A3 e versione quadrata per i social. Usare il kit grafico del circolo.',
 };
 
 export const favoritesByPerson: Record<string, string[]> = {

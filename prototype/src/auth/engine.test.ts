@@ -77,3 +77,19 @@ describe('verifica conflitti', () => {
     expect(c[0].kind).toBe('duplicato');
   });
 });
+
+describe('gruppo locale nidificato in un circolo', () => {
+  it('un membro del gruppo da un altro circolo modifica le risorse condivise con il gruppo', () => {
+    expect(effectiveRight(dir, 'p-davide', obj('doc-kit')).right).toBe('modifica');
+  });
+  it('lo stesso membro non vede i contenuti riservati del circolo ospitante', () => {
+    expect(can(dir, 'p-davide', obj('ds-benvenuto'), 'lettura')).toBe(false);
+  });
+  it('chi è nel circolo ma non nel gruppo legge il kit ma non vede il lavoro interno del gruppo', () => {
+    expect(effectiveRight(dir, 'p-giulia', obj('doc-kit')).right).toBe('lettura');
+    expect(can(dir, 'p-giulia', obj('at-locandina'), 'lettura')).toBe(false);
+  });
+  it('chi coordina livelli superiori non eredita l’accesso al gruppo', () => {
+    expect(can(dir, 'p-sara', obj('at-locandina'), 'lettura')).toBe(false);
+  });
+});

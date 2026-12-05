@@ -90,6 +90,21 @@ Problema emerso dalla revisione: circoli, gruppi e progetti apparivano tutti com
 - **Priorità a tre livelli, stessa regola ovunque:** *Urgente* (scade oggi o aspetta una tua decisione), *Importante* (menzione, assegnazione, invito o scadenza entro 3 giorni), *Da leggere*. L'Inbox è raggruppata in queste sezioni con titolo, conteggio e spiegazione; *Oggi* e *Lavoro* usano gli stessi badge. «Importante» evita il conflitto con lo stato dell'attività «Da fare».
 - **Card mobile:** raggio 20px, ombra morbida a due livelli, separatori interni rientrati, tessera iniziale con l'icona del tipo di contenuto, orario degli eventi in pillola sopra il titolo.
 
+### Nidificazione: gruppi locali e accesso alle risorse
+
+Caso: il **Gruppo Grafica** del Circolo Navigli. Proposta, già nel prototipo (`#/spazi/g-grafica`):
+
+1. **Il gruppo è ospitato da uno spazio** (`hostOrgId`): compare *sotto* il circolo nell'albero «Esplora la rete», nella scala dei livelli e nella colonna «Gruppi e progetti di questo spazio».
+2. **L'appartenenza resta separata.** Si può stare nel gruppo senza essere iscritti al circolo: nel prototipo Davide viene dal Circolo NoLo. Essere nel circolo non porta automaticamente nel gruppo.
+3. **Le risorse si collegano, non si ereditano.** Il circolo condivide con il gruppo ciò che serve, come il «Kit grafico del circolo», con un diritto preciso (qui *modifica*). La pagina del gruppo le elenca in «Risorse condivise con il gruppo» con il diritto a parole e lo spazio d'origine. Il lavoro interno del gruppo, come la locandina, resta del gruppo.
+4. **Nessuna eredità dall'alto.** Chi coordina il comune o la provincia non vede il gruppo locale se non viene invitato. Lo verificano 4 test sul motore.
+
+| Alternativa | Pro | Contro | Esito |
+|---|---|---|---|
+| Gruppo come sotto-livello territoriale (livello 6) | Semplice da disegnare | Mescola territorio e funzione; chi viene da fuori dovrebbe «iscriversi» al circolo | Scartata |
+| Il gruppo eredita tutto ciò che vede il circolo | Zero configurazione | Viola default deny; un esterno vedrebbe il direttivo | Scartata |
+| **Gruppo ospitato + risorse collegate esplicitamente** | Chiaro, revocabile, coerente col motore | Serve un passo per collegare le risorse: mitigato da B-19 (modelli di accesso) | **Proposta** |
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |
