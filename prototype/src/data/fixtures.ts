@@ -21,11 +21,31 @@ export const directory: Directory = {
     { id: 'circ-sansalvario', name: 'Circolo San Salvario', level: 'circolo', parentId: 'prov-to', members: 29 },
   ],
   groups: [
-    { id: 'g-ambiente', name: 'Gruppo Ambiente', kind: 'gruppo', hostOrgId: 'prov-mi', members: 18 },
-    { id: 'g-comunicazione', name: 'Gruppo Comunicazione', kind: 'gruppo', hostOrgId: 'reg-lom', members: 11 },
-    { id: 'pr-scuole', name: 'Progetto Scuole Aperte', kind: 'progetto', hostOrgId: 'com-mi', members: 9 },
-    // Gruppo locale: nidificato nel Circolo Navigli, ma con un membro di un altro circolo.
-    { id: 'g-grafica', name: 'Gruppo Grafica', kind: 'gruppo', hostOrgId: 'circ-navigli', members: 5 },
+    {
+      id: 'g-ambiente', name: 'Gruppo Ambiente', kind: 'gruppo', hostOrgId: 'prov-mi', members: 18,
+      policy: { mode: 'su_richiesta', rules: [
+        { id: 'r-amb-prov', from: { type: 'org', id: 'prov-mi', includeDescendants: true }, minRole: 'volontario', effect: 'diretto', role: 'collaboratore' },
+      ] },
+    },
+    { id: 'g-comunicazione', name: 'Gruppo Comunicazione', kind: 'gruppo', hostOrgId: 'reg-lom', members: 11, policy: { mode: 'su_invito', rules: [] } },
+    { id: 'pr-scuole', name: 'Progetto Scuole Aperte', kind: 'progetto', hostOrgId: 'com-mi', members: 9, policy: { mode: 'aperto', rules: [] } },
+    // Rete nazionale dei grafici: le persone che ne fanno parte entrano automaticamente nei gruppi grafica locali che lo prevedono.
+    { id: 'g-grafica-naz', name: 'Rete Grafica nazionale', kind: 'gruppo', hostOrgId: 'naz', members: 14, policy: { mode: 'su_richiesta', rules: [] } },
+    // Gruppo locale: nidificato nel Circolo Navigli, aperto anche a persone di altri circoli e del nazionale.
+    {
+      id: 'g-grafica', name: 'Gruppo Grafica', kind: 'gruppo', hostOrgId: 'circ-navigli', members: 5,
+      policy: { mode: 'su_richiesta', rules: [
+        { id: 'r-graf-naz', from: { type: 'group', id: 'g-grafica-naz' }, effect: 'automatico', role: 'collaboratore' },
+        { id: 'r-graf-circ', from: { type: 'org', id: 'circ-navigli', includeDescendants: false }, minRole: 'volontario', effect: 'diretto', role: 'collaboratore' },
+      ] },
+    },
+    // Sottogruppo (profondità 2): chi è nel gruppo genitore entra con un tocco; gli altri solo su invito.
+    {
+      id: 'g-grafica-social', name: 'Grafica · Social', kind: 'gruppo', hostOrgId: 'circ-navigli', parentGroupId: 'g-grafica', members: 3,
+      policy: { mode: 'su_invito', rules: [
+        { id: 'r-social-parent', from: { type: 'group', id: 'g-grafica' }, effect: 'diretto', role: 'collaboratore' },
+      ] },
+    },
   ],
   people: [
     { id: 'p-giulia', name: 'Giulia Ferri', initials: 'GF' },
@@ -56,6 +76,12 @@ export const directory: Directory = {
     { personId: 'p-luca', scope: { type: 'group', id: 'g-grafica' }, role: 'coordinatore', status: 'attiva' },
     // Davide è del Circolo NoLo: accede alle risorse del gruppo, non a quelle riservate del Circolo Navigli.
     { personId: 'p-davide', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'attiva' },
+    { personId: 'p-davide', scope: { type: 'group', id: 'g-grafica-social' }, role: 'coordinatore', status: 'attiva' },
+    // Sara fa parte della Rete Grafica nazionale: entra AUTOMATICAMENTE nel Gruppo Grafica del Circolo Navigli.
+    { personId: 'p-sara', scope: { type: 'group', id: 'g-grafica-naz' }, role: 'collaboratore', status: 'attiva' },
+    // Richiesta in attesa per il Gruppo Grafica (la gestisce Luca).
+    { personId: 'p-irene', scope: { type: 'org', id: 'circ-nolo' }, role: 'iscritto', status: 'attiva' },
+    { personId: 'p-irene', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'in_attesa' },
     { personId: 'p-anna', scope: { type: 'org', id: 'reg-lom' }, role: 'coordinatore', status: 'attiva' },
     { personId: 'p-anna', scope: { type: 'group', id: 'g-comunicazione' }, role: 'coordinatore', status: 'attiva' },
     { personId: 'p-davide', scope: { type: 'org', id: 'circ-nolo' }, role: 'volontario', status: 'attiva' },
@@ -251,7 +277,33 @@ export const descriptions: Record<string, string> = {
   'at-locandina': 'Formato A3 e versione quadrata per i social. Usare il kit grafico del circolo.',
 };
 
+/** Modelli di accesso: pacchetti di risorse da collegare a un gruppo in un passo. */
+export interface AccessTemplate {
+  id: string; name: string; description: string;
+  /** Spazio che possiede le risorse: solo chi lo coordina può applicare il modello. */
+  ownerScopeId: string;
+  items: { objectId: string; right: 'lettura' | 'commento' | 'modifica' }[];
+}
+export const accessTemplates: AccessTemplate[] = [
+  {
+    id: 'tpl-comunicazione', name: 'Comunicazione del circolo', ownerScopeId: 'circ-navigli',
+    description: 'Per chi cura grafica e social: kit grafico, assemblea, sala e canale di benvenuto.',
+    items: [
+      { objectId: 'doc-kit', right: 'modifica' },
+      { objectId: 'ev-assemblea', right: 'lettura' },
+      { objectId: 'doc-sala', right: 'lettura' },
+      { objectId: 'ds-benvenuto', right: 'lettura' },
+    ],
+  },
+  {
+    id: 'tpl-eventi', name: 'Eventi pubblici del circolo', ownerScopeId: 'circ-navigli',
+    description: 'Solo gli eventi aperti, per poterli commentare e promuovere.',
+    items: [{ objectId: 'ev-assemblea', right: 'commento' }],
+  },
+];
+
 export const favoritesByPerson: Record<string, string[]> = {
+  'p-luca': ['g-grafica', 'circ-navigli'],
   'p-giulia': [],
   'p-marco': ['ev-pulizia', 'g-ambiente'],
   'p-sara': ['prov-mi', 'doc-sala'],

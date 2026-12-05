@@ -2,14 +2,14 @@
 
 **Obiettivo: WCAG 2.2 AA. Stato: non dichiaro conformità.** Le verifiche automatiche sono superate, ma quelle manuali con tecnologie assistive reali **non sono ancora state eseguite**. Senza di esse la conformità non è dimostrata.
 
-## Verifiche automatiche eseguite (4 dicembre 2026, Chromium headless)
+## Verifiche automatiche eseguite (5 dicembre 2026, Chromium headless)
 
 | Verifica | Strumento | Ambito | Esito |
 |---|---|---|---|
-| Regole WCAG 2.0/2.1/2.2 A e AA + best practice | axe-core 4.14 via `@axe-core/playwright` (`tests/a11y.mjs`) | 3 persone × 10 percorsi × 2 viewport; 3 stati forzati × 3 viste × 2 viewport; dialoghi di condivisione e ricerca; zoom 400% simulato | **85 controlli, 0 violazioni** |
+| Regole WCAG 2.0/2.1/2.2 A e AA + best practice | axe-core 4.14 via `@axe-core/playwright` (`tests/a11y.mjs`) | 4 persone × 14 percorsi × 2 viewport; 3 stati forzati × 3 viste × 2 viewport; dialoghi di condivisione, ricerca, modello di accesso, sottogruppo (con errore); modulo regola di ingresso; zoom 400% simulato | **144 controlli, 0 violazioni** |
 | Reflow senza scorrimento orizzontale a 320 CSS px (1.4.10) | Script (scrollWidth vs clientWidth) | Stesse pagine a 320×640 e 320×200 | **0 overflow**. La tabella analytics scorre nel proprio contenitore, che è focalizzabile ed etichettato: eccezione ammessa per i dati tabellari. |
-| Percorsi da tastiera | Playwright (`tests/keyboard.mjs`) | 1280px e 375px | **Superati**: skip link primo nel Tab, focus al titolo; `/` e Ctrl+K aprono la ricerca; Esc chiude; focus nel modale e mai sulla pagina sottostante; ritorno del focus al pulsante di apertura; esito annunciato nella live region; nessun elemento focalizzato coperto dalle barre fisse. |
-| Logica di autorizzazione | Vitest (`src/auth/engine.test.ts`) | 13 casi | **Superati** |
+| Percorsi da tastiera | Playwright (`tests/keyboard.mjs`) | 1280px e 375px | **Superati**: skip link primo nel Tab, focus al titolo; `/` e Ctrl+K aprono la ricerca; Esc chiude; focus nel modale e mai sulla pagina sottostante; ritorno del focus al pulsante di apertura; esito annunciato nella live region; nessun elemento focalizzato coperto dalle barre fisse; «Entra nel gruppo» raggiungibile e attivabile con Invio, con Annulla dal toast. |
+| Logica di autorizzazione | Vitest (`src/auth/engine.test.ts`) | 23 casi (inclusi nidificazione, regole di ingresso, revoca a cascata) | **Superati** |
 | Contrasto dei token | Calcolo con la formula WCAG (tabella in `02-proposta.md`) | Coppie testo/sfondo e controlli/sfondo | Tutte ≥4,5:1 per il testo, ≥3:1 per i controlli; il giallo è escluso da testo e icone |
 
 **Limiti delle verifiche automatiche.** axe ha restituito `color-contrast` come *incomplete* su alcuni nodi: testo su ombre, pseudo-elementi o sovrapposizioni, che non sa calcolare. Vanno controllati a mano. axe non verifica l'ordine logico, la qualità delle etichette, la comprensibilità degli annunci né l'uso reale con lettori di schermo.
@@ -62,6 +62,7 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | A3 | I risultati di ricerca sono link semplici, non una combobox con frecce: più semplice e robusto, ma richiede Tab | Bassa | Raccogliere feedback; non introdurre una combobox ARIA senza test |
 | A4 | Le «card cliccabili» usano un link esteso con `::after`: verificare la selezione del testo e la lettura con la navigazione per link | Bassa | Test manuale |
 | A6 | I segni degli spazi sono decorativi (`aria-hidden`): il tipo è sempre nell'etichetta o nel testo vicino, ma in Inbox e Agenda solo il nome è letto, non il tipo | Bassa | Valutare con utenti di lettori di schermo se aggiungere il tipo al nome accessibile |
+| A7 | La gestione dei gruppi usa radio, select e dialoghi nativi; la stima dell'effetto di una regola è in una regione `role=status`, da verificare con lettori di schermo per evitare annunci ripetuti a ogni modifica | Bassa | Test con NVDA e VoiceOver |
 | A5 | Font di sistema: la resa di Android e Windows non è verificata visivamente | Bassa | Test su dispositivi reali |
 
 ## Piano di verifiche manuali (da eseguire, non ancora fatte)

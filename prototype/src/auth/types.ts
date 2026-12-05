@@ -18,16 +18,41 @@ export interface Org {
 
 export type GroupKind = 'gruppo' | 'progetto';
 
+export type Role = 'iscritto' | 'volontario' | 'collaboratore' | 'coordinatore' | 'amministratore';
+export const ROLES: Role[] = ['iscritto', 'volontario', 'collaboratore', 'coordinatore', 'amministratore'];
+
+/** Come si entra in un gruppo quando nessuna regola si applica. */
+export type JoinMode = 'aperto' | 'su_richiesta' | 'su_invito';
+
+/**
+ * Regola di ingresso, decisa da chi coordina il gruppo che RICEVE le persone
+ * (nessuno spazio superiore può imporla dall'alto).
+ *  - diretto: chi soddisfa la regola entra con un tocco, senza approvazione;
+ *  - automatico: chi soddisfa la regola è membro finché la soddisfa (membership derivata, revoca dinamica).
+ */
+export interface JoinRule {
+  id: string;
+  from: { type: 'org'; id: string; includeDescendants: boolean } | { type: 'group'; id: string };
+  /** Ruolo minimo richiesto nello spazio di provenienza. */
+  minRole?: Role;
+  effect: 'diretto' | 'automatico';
+  /** Ruolo con cui si entra nel gruppo. */
+  role: Role;
+}
+
+export interface JoinPolicy { mode: JoinMode; rules: JoinRule[] }
+
 export interface Group {
   id: string;
   name: string;
   kind: GroupKind;
   /** Organizzazione che ospita il gruppo; i membri possono venire da organizzazioni diverse. */
   hostOrgId: string;
+  /** Gruppo genitore, per i sottogruppi (profondità massima 2). */
+  parentGroupId?: string;
   members: number;
+  policy: JoinPolicy;
 }
-
-export type Role = 'iscritto' | 'volontario' | 'collaboratore' | 'coordinatore' | 'amministratore';
 
 export type MembershipStatus = 'attiva' | 'in_attesa' | 'sospesa';
 
@@ -37,6 +62,11 @@ export interface Membership {
   scope: { type: 'org' | 'group'; id: string };
   role: Role;
   status: MembershipStatus;
+}
+
+/** Membership effettiva: diretta, oppure derivata da una regola automatica. */
+export interface EffectiveMembership extends Membership {
+  derived?: { groupId: string; ruleId: string; sourceId: string };
 }
 
 export interface Person {

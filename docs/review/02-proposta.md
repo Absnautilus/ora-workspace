@@ -105,6 +105,33 @@ Caso: il **Gruppo Grafica** del Circolo Navigli. Proposta, già nel prototipo (`
 | Il gruppo eredita tutto ciò che vede il circolo | Zero configurazione | Viola default deny; un esterno vedrebbe il direttivo | Scartata |
 | **Gruppo ospitato + risorse collegate esplicitamente** | Chiaro, revocabile, coerente col motore | Serve un passo per collegare le risorse: mitigato da B-19 (modelli di accesso) | **Proposta** |
 
+### Modalità di ingresso, regole e modelli di accesso
+
+Esigenza: una persona del nazionale o di un altro circolo deve poter lavorare nel Gruppo Grafica di un circolo; chi è già nella rete grafica di un livello superiore deve entrare senza attrito.
+
+**Tre modalità di base** (per chi non rientra in una regola): *Aperto* (entra con un tocco), *Su richiesta* (decide chi coordina), *Solo su invito*.
+
+**Regole di ingresso**, valutate prima della modalità. Ogni regola indica:
+- **da dove arriva la persona**: uno spazio territoriale, con o senza sotto-livelli, oppure un gruppo;
+- **il ruolo minimo** in quello spazio, per esempio «da volontari in su»;
+- **l'effetto:**
+  - *entra con un tocco*: vede «Entra nel gruppo» e sceglie lei;
+  - *entra automaticamente*: è membro finché resta nello spazio d'origine. La membership è **derivata** e calcolata a ogni richiesta: se la persona esce dalla rete nazionale, esce anche dal gruppo locale. Una sospensione diretta prevale sempre sulla regola.
+
+**Chi decide.** Le regole le stabilisce chi coordina il gruppo che *riceve* le persone. Un livello superiore non può imporle dall'alto: così resta valido il vincolo «nessuna eredità indiscriminata». Nel prototipo il Gruppo Grafica del circolo dice: «Chi fa parte della Rete Grafica nazionale entra automaticamente».
+
+**Trasparenza.** La card «Come si entra» è visibile a tutti. Chi non è membro vede il suo caso: *Puoi entrare subito* (e perché), *Si entra su richiesta*, *Solo su invito*, *Richiesta in attesa*, *Partecipazione sospesa*.
+
+**Sottogruppi.** Profondità massima 2. Il sottogruppo compare nella scala dei livelli e nell'albero sotto il gruppo genitore e non eredita contenuti. Alla creazione propone «Chi è nel gruppo genitore entra con un tocco».
+
+**Modelli di accesso.** Sono pacchetti di risorse preparati da chi coordina lo spazio che le possiede, per esempio «Comunicazione del circolo». Prima di applicarli si vede un'anteprima per risorsa: *Nuovo accesso*, *Diritto aumentato* o *Già presente*; un diritto più alto non viene mai abbassato. Dopo l'applicazione c'è **Annulla**. Ogni risorsa collegata si può poi **scollegare** singolarmente.
+
+| Alternativa per «entra automaticamente dai livelli superiori» | Pro | Contro | Esito |
+|---|---|---|---|
+| Il gruppo nazionale «spinge» i membri in tutti i gruppi locali | Zero configurazione locale | Eredità dall'alto; i circoli perdono il controllo | Scartata |
+| Copia delle membership (job periodico) | Semplice da interrogare | Copie incoerenti, revoca in ritardo | Scartata |
+| **Regola sul gruppo che riceve + membership derivata calcolata** | Revoca immediata, decisione locale, spiegabile | Richiede una funzione SQL efficiente (vista materializzata o indice per regola) | **Proposta** |
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

@@ -55,6 +55,9 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   // Torna dentro il dialogo (limite di sicurezza: il test non deve mai bloccarsi).
   for (let i = 0; i < 60 && !(await page.evaluate(() => !!document.activeElement?.closest('dialog'))); i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Escape');
+  // Attende la chiusura effettiva del dialogo prima di continuare (evita esiti dipendenti dai tempi).
+  for (let i = 0; i < 3 && await page.locator('dialog[open]').count(); i++) { await page.waitForTimeout(100); if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape'); }
+  await settle(page);
   const back = await active(page);
   ok(back.text.includes('Condividi'), `${tag} alla chiusura il focus torna al pulsante Condividi`, JSON.stringify(back));
 
@@ -62,7 +65,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await approve.focus();
   await page.keyboard.press('Enter');
   const announced = await page.waitForFunction(() => document.querySelector('.toast-region')?.textContent.includes('Richiesta approvata'), null, { timeout: 3000 }).then(() => true, () => false);
-  ok(announced, `${tag} l’esito dell’approvazione è annunciato nella live region`);
+  ok(announced, `${tag} l’esito dell’approvazione è annunciato nella live region`, await page.evaluate(() => (document.querySelector('.toast-region')?.textContent ?? '') + ' / attivo: ' + document.activeElement?.outerHTML.slice(0, 100)));
 
   // Focus non oscurato dalle barre fisse (WCAG 2.4.11)
   await page.goto(`${BASE}?persona=p-marco#/agenda`);
@@ -83,6 +86,23 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
     });
   }
   ok(obscured === 0, `${tag} nessun elemento focalizzato completamente coperto dalle barre (${obscured})`);
+
+  // Ingresso con un tocco in un sottogruppo, poi Annulla dal toast
+  await page.goto(`${BASE}?persona=p-marco#/spazi/g-grafica-social`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  let found = false;
+  for (let i = 0; i < 40 && !found; i++) {
+    await page.keyboard.press('Tab');
+    found = (await active(page)).text.includes('Entra nel gruppo');
+  }
+  ok(found, `${tag} «Entra nel gruppo» raggiungibile con Tab`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.includes('Ora fai parte'));
+  ok(await page.getByText('Ne fai parte').count() > 0, `${tag} dopo Invio la persona risulta membro`);
+  await page.getByRole('button', { name: /Annulla/ }).first().click();
+  await page.waitForSelector('text=Puoi entrare subito');
+  ok(true, `${tag} Annulla riporta allo stato precedente`);
   await page.close();
 }
 

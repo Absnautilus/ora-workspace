@@ -1,4 +1,4 @@
-import { RIGHTS, type Directory, type Grant, type Right, type SharedObject, type Subject } from './types';
+import { RIGHTS, ROLES, type Directory, type EffectiveMembership, type Grant, type JoinRule, type Right, type Role, type SharedObject, type Subject } from './types';
 
 /**
  * Motore di autorizzazione SIMULATO.
@@ -47,9 +47,87 @@ export function descendantsOf(dir: Directory, orgId: string): string[] {
   return out;
 }
 
-function activeScopes(dir: Directory, personId: string) {
-  return dir.memberships.filter((m) => m.personId === personId && m.status === 'attiva');
+const roleRank = (r: Role) => ROLES.indexOf(r);
+
+/** La persona soddisfa la regola, date le membership attive già note? */
+export function ruleMatches(dir: Directory, rule: JoinRule, active: EffectiveMembership[]): EffectiveMembership | undefined {
+  const okRole = (m: EffectiveMembership) => !rule.minRole || roleRank(m.role) >= roleRank(rule.minRole);
+  if (rule.from.type === 'group') {
+    const gid = rule.from.id;
+    return active.find((m) => m.scope.type === 'group' && m.scope.id === gid && okRole(m));
+  }
+  const allowed = new Set([rule.from.id, ...(rule.from.includeDescendants ? descendantsOf(dir, rule.from.id) : [])]);
+  return active.find((m) => m.scope.type === 'org' && allowed.has(m.scope.id) && okRole(m));
 }
+
+/**
+ * Membership attive, comprese quelle DERIVATE da regole automatiche.
+ * Calcolate a ogni richiesta: se la membership di origine termina, termina anche quella derivata.
+ * Una membership diretta sospesa o in attesa sul gruppo prevale sulla regola (nessun rientro automatico).
+ */
+export function membershipsOf(dir: Directory, personId: string): EffectiveMembership[] {
+  const own = dir.memberships.filter((m) => m.personId === personId);
+  const active: EffectiveMembership[] = own.filter((m) => m.status === 'attiva');
+  // Punto fisso con limite: le regole possono concatenarsi (nazionale → locale → sottogruppo).
+  for (let pass = 0; pass < 3; pass++) {
+    let added = false;
+    for (const g of dir.groups) {
+      if (own.some((m) => m.scope.id === g.id) || active.some((m) => m.scope.id === g.id)) continue;
+      for (const r of g.policy.rules) {
+        if (r.effect !== 'automatico') continue;
+        const src = ruleMatches(dir, r, active);
+        if (src) {
+          active.push({ personId, scope: { type: 'group', id: g.id }, role: r.role, status: 'attiva', derived: { groupId: g.id, ruleId: r.id, sourceId: src.scope.id } });
+          added = true;
+          break;
+        }
+      }
+    }
+    if (!added) break;
+  }
+  return active;
+}
+
+function activeScopes(dir: Directory, personId: string) {
+  return membershipsOf(dir, personId);
+}
+
+export type JoinOption =
+  | { kind: 'membro'; membership: EffectiveMembership }
+  | { kind: 'sospeso' }
+  | { kind: 'in_attesa' }
+  | { kind: 'entra'; rule?: JoinRule; sourceId?: string }
+  | { kind: 'richiedi' }
+  | { kind: 'invito' }
+  | { kind: 'non_trovato' };
+
+/** Cosa può fare la persona per entrare in un gruppo. In produzione: funzione SQL, mai solo frontend. */
+export function joinOption(dir: Directory, personId: string, groupId: string): JoinOption {
+  const g = dir.groups.find((x) => x.id === groupId);
+  if (!g) return { kind: 'non_trovato' };
+  const direct = dir.memberships.find((m) => m.personId === personId && m.scope.id === groupId);
+  if (direct?.status === 'sospesa') return { kind: 'sospeso' };
+  if (direct?.status === 'in_attesa') return { kind: 'in_attesa' };
+  const active = membershipsOf(dir, personId);
+  const mine = active.find((m) => m.scope.id === groupId);
+  if (mine) return { kind: 'membro', membership: mine };
+  for (const r of g.policy.rules) {
+    if (r.effect !== 'diretto') continue;
+    const src = ruleMatches(dir, r, active);
+    if (src) return { kind: 'entra', rule: r, sourceId: src.scope.id };
+  }
+  if (g.policy.mode === 'aperto') return { kind: 'entra' };
+  return g.policy.mode === 'su_richiesta' ? { kind: 'richiedi' } : { kind: 'invito' };
+}
+
+/** Profondità di un gruppo: 1 = gruppo, 2 = sottogruppo. */
+export function groupDepth(dir: Directory, groupId: string): number {
+  let d = 1;
+  let g = dir.groups.find((x) => x.id === groupId);
+  while (g?.parentGroupId) { d++; g = dir.groups.find((x) => x.id === g!.parentGroupId); }
+  return d;
+}
+export const MAX_GROUP_DEPTH = 2;
 
 /** La persona rientra nel soggetto della concessione? */
 export function subjectMatches(dir: Directory, personId: string, s: Subject): boolean {

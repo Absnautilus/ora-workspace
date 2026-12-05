@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Grant, SharedObject } from '../auth/types';
-import { favoritesByPerson, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
+import type { Grant, JoinPolicy, Role, SharedObject } from '../auth/types';
+import { directory, favoritesByPerson, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
 
-export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara';
+export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara' | 'p-luca';
 export const PERSONAS: { id: PersonaId; label: string; descr: string }[] = [
   { id: 'p-giulia', label: 'Giulia — nuova iscritta', descr: 'Iscritta da 2 giorni al Circolo Navigli' },
   { id: 'p-marco', label: 'Marco — collaboratore', descr: 'Volontario, Gruppo Ambiente, Progetto Scuole Aperte' },
-  { id: 'p-sara', label: 'Sara — coordinatrice', descr: 'Coordina la Provincia di Milano' },
+  { id: 'p-sara', label: 'Sara — coordinatrice', descr: 'Coordina la Provincia di Milano, Rete Grafica nazionale' },
+  { id: 'p-luca', label: 'Luca — coordinatore di circolo', descr: 'Coordina il Circolo Navigli e il suo Gruppo Grafica' },
 ];
 
 /** Stato forzato dal pannello demo per mostrare caricamento, errore e vuoto. */
@@ -37,6 +38,14 @@ interface AppState {
   dismissToast: () => void;
   extraMessages: { objectId: string; authorId: string; text: string; at: string }[];
   addMessage: (objectId: string, text: string) => void;
+  /** Membership e politiche: nel prototipo modificano la directory in memoria; in produzione sono chiamate al server. */
+  rev: number;
+  joinGroup: (groupId: string, role: Role, personId?: string) => void;
+  requestJoin: (groupId: string, role: Role) => void;
+  leaveGroup: (groupId: string, personId?: string) => void;
+  decideRequest: (personId: string, groupId: string, accept: boolean) => void;
+  setPolicy: (groupId: string, policy: JoinPolicy) => void;
+  createSubgroup: (parentId: string, name: string, policy: JoinPolicy) => string;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -63,6 +72,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [extraMessages, setExtra] = useState<AppState['extraMessages']>([]);
   const toastTimer = useRef<number | undefined>(undefined);
+  const [rev, setRev] = useState(0);
+  const bump = useCallback(() => setRev((r) => r + 1), []);
 
   const notify = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current);
@@ -122,8 +133,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
       extraMessages,
       addMessage: (objectId, text) =>
         setExtra((x) => [...x, { objectId, authorId: persona, text, at: new Date().toISOString() }]),
+      rev,
+      joinGroup: (groupId, role, personId = persona) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId);
+        if (i >= 0) ms.splice(i, 1);
+        ms.push({ personId, scope: { type: 'group', id: groupId }, role, status: 'attiva' });
+        bump();
+      },
+      requestJoin: (groupId, role) => {
+        directory.memberships.push({ personId: persona, scope: { type: 'group', id: groupId }, role, status: 'in_attesa' });
+        bump();
+      },
+      leaveGroup: (groupId, personId = persona) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId);
+        if (i >= 0) ms.splice(i, 1);
+        bump();
+      },
+      decideRequest: (personId, groupId, accept) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId && m.status === 'in_attesa');
+        if (i < 0) return;
+        if (accept) ms[i] = { ...ms[i], status: 'attiva' }; else ms.splice(i, 1);
+        bump();
+      },
+      setPolicy: (groupId, policy) => {
+        const g = directory.groups.find((x) => x.id === groupId);
+        if (g) { g.policy = policy; bump(); }
+      },
+      createSubgroup: (parentId, name, policy) => {
+        const parent = directory.groups.find((x) => x.id === parentId)!;
+        const id = `g-sub-${Date.now().toString(36)}`;
+        directory.groups.push({ id, name, kind: 'gruppo', hostOrgId: parent.hostOrgId, parentGroupId: parentId, members: 1, policy });
+        directory.memberships.push({ personId: persona, scope: { type: 'group', id }, role: 'coordinatore', status: 'attiva' });
+        bump();
+        return id;
+      },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

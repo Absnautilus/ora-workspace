@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, checkConflicts, effectiveRight, visibleTo } from './engine';
+import { audience, can, checkConflicts, effectiveRight, groupDepth, joinOption, membershipsOf, visibleTo } from './engine';
 import { directory as dir, inbox, objectMap } from '../data/fixtures';
 import type { SharedObject } from './types';
 
@@ -90,6 +90,44 @@ describe('gruppo locale nidificato in un circolo', () => {
     expect(can(dir, 'p-giulia', obj('at-locandina'), 'lettura')).toBe(false);
   });
   it('chi coordina livelli superiori non eredita l’accesso al gruppo', () => {
-    expect(can(dir, 'p-sara', obj('at-locandina'), 'lettura')).toBe(false);
+    expect(can(dir, 'p-anna', obj('at-locandina'), 'lettura')).toBe(false);
+  });
+});
+
+describe('modalità di ingresso e regole', () => {
+  const clone = () => structuredClone(dir);
+  it('chi è nella rete nazionale entra automaticamente nel gruppo locale', () => {
+    const m = membershipsOf(dir, 'p-sara').find((x) => x.scope.id === 'g-grafica');
+    expect(m?.derived?.sourceId).toBe('g-grafica-naz');
+    expect(can(dir, 'p-sara', obj('at-locandina'), 'lettura')).toBe(true);
+  });
+  it('la membership automatica cade appena cade quella di origine (revoca dinamica)', () => {
+    const d = clone();
+    d.memberships.find((m) => m.personId === 'p-sara' && m.scope.id === 'g-grafica-naz')!.status = 'sospesa';
+    expect(membershipsOf(d, 'p-sara').some((x) => x.scope.id === 'g-grafica')).toBe(false);
+    expect(can(d, 'p-sara', obj('at-locandina'), 'lettura')).toBe(false);
+  });
+  it('una sospensione diretta prevale sulla regola automatica', () => {
+    const d = clone();
+    d.memberships.push({ personId: 'p-sara', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'sospesa' });
+    expect(joinOption(d, 'p-sara', 'g-grafica').kind).toBe('sospeso');
+    expect(can(d, 'p-sara', obj('at-locandina'), 'lettura')).toBe(false);
+  });
+  it('l’ingresso diretto dipende dal ruolo nello spazio di provenienza', () => {
+    // Giulia è solo iscritta al circolo: deve chiedere. Un volontario entra con un tocco.
+    expect(joinOption(dir, 'p-giulia', 'g-grafica').kind).toBe('richiedi');
+    const d = clone();
+    d.memberships.find((m) => m.personId === 'p-giulia' && m.scope.id === 'circ-navigli')!.role = 'volontario';
+    expect(joinOption(d, 'p-giulia', 'g-grafica')).toMatchObject({ kind: 'entra', sourceId: 'circ-navigli' });
+  });
+  it('il sottogruppo è su invito, ma chi è nel gruppo genitore entra con un tocco', () => {
+    expect(joinOption(dir, 'p-marco', 'g-grafica-social').kind).toBe('entra');
+    expect(joinOption(dir, 'p-giulia', 'g-grafica-social').kind).toBe('invito');
+    expect(groupDepth(dir, 'g-grafica-social')).toBe(2);
+  });
+  it('entrare nel gruppo genitore non dà accesso al lavoro del sottogruppo', () => {
+    const d = clone();
+    const o = { id: 'x', kind: 'documento' as const, title: 'x', ownerId: 'p-davide', homeScope: { type: 'group' as const, id: 'g-grafica-social' }, grants: [{ subject: { type: 'group' as const, id: 'g-grafica-social' }, right: 'modifica' as const }] };
+    expect(can(d, 'p-marco', o, 'lettura')).toBe(false);
   });
 });

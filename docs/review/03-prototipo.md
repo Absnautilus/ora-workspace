@@ -18,7 +18,8 @@ Pulsante **Demo** in alto a destra: cambia persona e forza gli stati (caricament
 |---|---|---|
 | **Giulia Ferri** (`p-giulia`) | Nuova iscritta, Circolo Navigli | *Oggi*: primi passi (guida, preferenze di notifica, risposta al primo evento). *Lavoro*: stato vuoto che spiega come arrivano le attività. *Preferiti*: stato vuoto istruttivo. |
 | **Marco Bellini** (`p-marco`) | Volontario del circolo, Gruppo Ambiente, Progetto Scuole | *Inbox*: due notifiche sulla stessa pulizia del parco, da due spazi, in **una sola riga**. *Agenda*: filtri per spazio. *Lavoro*: cambio di stato con Annulla. Vede il «Direttivo» perché invitato personalmente. |
-| **Sara Conti** (`p-sara`) | Coordinatrice provinciale | *Oggi*: centro operativo. *Inbox → Richiesta sala*: **Approva**. **Condividi**: aggiungi «ORA! Lombardia», attiva i discendenti, imposta «Modifica» e guarda la verifica dei conflitti; «Controlla l'accesso» di una persona. *Spazi › Milano Provincia › Gestione*: richieste di iscrizione e analytics aggregate con soppressione sotto 5. |
+| **Sara Conti** (`p-sara`) | Coordinatrice provinciale, Rete Grafica nazionale | *Oggi*: centro operativo. *Inbox → Richiesta sala*: **Approva**. **Condividi**: aggiungi «ORA! Lombardia», attiva i discendenti, imposta «Modifica» e guarda la verifica dei conflitti; «Controlla l'accesso» di una persona. *Spazi › Milano Provincia › Gestione*: richieste di iscrizione e analytics aggregate con soppressione sotto 5. *Spazi › Gruppo Grafica*: ne fa parte **automaticamente** perché è nella Rete Grafica nazionale. |
+| **Luca Moretti** (`p-luca`) | Coordinatore del Circolo Navigli e del suo Gruppo Grafica | *Spazi › Gruppo Grafica › Gestione*: modalità di ingresso, **regole** (con stima delle persone e avviso se troppe entrano in automatico), richiesta di Irene da accettare, risorse collegate con «Scollega», **modello di accesso** con anteprima, **sottogruppi** (creazione con errore di validazione). |
 
 ## Regole di autorizzazione dimostrate
 
@@ -26,6 +27,7 @@ Pulsante **Demo** in alto a destra: cambia persona e forza gli stati (caricament
 - **Nessuna eredità dall'alto:** Sara coordina la provincia ma **non** vede il direttivo riservato del Circolo Navigli.
 - **Discendenti facoltativi:** Giulia vede la «Formazione» (condivisa con la provincia *e sotto-livelli*), non il «Coordinamento provinciale» (condiviso solo con la provincia).
 - **Revoca dinamica:** Sara ha una membership *sospesa* nel Gruppo Ambiente, quindi la notifica sul budget del gruppo non compare in Inbox.
+- **Ingresso nei gruppi:** Giulia (solo iscritta al circolo) deve *chiedere* di entrare nel Gruppo Grafica; Marco entra **con un tocco** nel sottogruppo «Grafica · Social» perché è nel gruppo genitore; Sara è dentro **automaticamente** tramite la rete nazionale. Nessuno vede il lavoro del sottogruppo solo perché è nel gruppo genitore.
 - **Additività:** Sara ha «modifica» sul report tramite concessione personale, anche se il gruppo ha solo «commento».
 
 Test unitari del motore: `npm test` (13 test).

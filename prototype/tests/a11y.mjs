@@ -10,8 +10,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const SHOTS = process.env.SHOTS; // cartella opzionale per gli screenshot
-const personas = ['p-giulia', 'p-marco', 'p-sara'];
-const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica'];
+const personas = ['p-giulia', 'p-marco', 'p-sara', 'p-luca'];
+const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione'];
 const states = ['caricamento', 'errore', 'vuoto'];
 const viewports = [{ w: 320, h: 640, name: 'mobile320' }, { w: 1280, h: 800, name: 'desktop' }];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -64,6 +64,20 @@ for (const vp of viewports) {
   await page.getByLabel(/Cerca in eventi/).fill('parco');
   await check(page, `${vp.name} dialogo ricerca`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${vp.name}-search.png`, fullPage: false });
+  await page.keyboard.press('Escape');
+  // Gestione del gruppo: modulo regola e modello di accesso
+  await page.goto(`${BASE}?persona=p-luca#/spazi/g-grafica/gestione`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByRole('button', { name: 'Aggiungi una regola' }).click();
+  await page.selectOption('#rf-src', 'com-mi');
+  await page.getByText('Entrano automaticamente').click();
+  await check(page, `${vp.name} modulo regola di ingresso`);
+  await page.getByRole('button', { name: 'Applica un modello di accesso' }).click();
+  await check(page, `${vp.name} dialogo modello di accesso`);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Crea un sottogruppo' }).click();
+  await page.getByRole('button', { name: 'Crea', exact: true }).click();
+  await check(page, `${vp.name} dialogo sottogruppo con errore`);
   await ctx.close();
 }
 
@@ -71,7 +85,7 @@ for (const vp of viewports) {
 {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const page = await ctx.newPage();
-  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia']) {
+  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica']) {
     await page.goto(`${BASE}?persona=p-marco${r}`);
     await page.waitForSelector('main h1 >> visible=true');
     await check(page, `zoom400 ${r}`);

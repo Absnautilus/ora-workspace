@@ -1,5 +1,5 @@
-import { can, effectiveRight, visibleTo } from '../auth/engine';
-import type { Membership, SharedObject } from '../auth/types';
+import { can, effectiveRight, membershipsOf, visibleTo } from '../auth/engine';
+import type { EffectiveMembership, JoinMode, JoinRule, Role, SharedObject } from '../auth/types';
 import { directory as dir, events, inbox, messages, NOW, tasks, type InboxEntry, type InboxKind } from './fixtures';
 
 export const person = (id: string) => dir.people.find((p) => p.id === id)!;
@@ -12,9 +12,11 @@ export function scopeName(s: { type: 'org' | 'group'; id: string }): string {
 
 export const spaceName = (id: string) => org(id)?.name ?? group(id)?.name ?? id;
 
-export function myMemberships(personId: string): Membership[] {
-  return dir.memberships.filter((m) => m.personId === personId && m.status === 'attiva');
+/** Membership attive, incluse quelle automatiche derivate da regole di ingresso. */
+export function myMemberships(personId: string): EffectiveMembership[] {
+  return membershipsOf(dir, personId);
 }
+export const membershipIn = (personId: string, scopeId: string) => membershipsOf(dir, personId).find((m) => m.scope.id === scopeId);
 
 /** Contesti in cui lo STESSO oggetto appare (nessuna copia). */
 export function contextsOf(o: SharedObject): string[] {
@@ -173,13 +175,39 @@ export function contextIdsOf(o: SharedObject): { id: string; withDescendants: bo
 }
 
 // ——— Nidificazione: gruppi ospitati da uno spazio territoriale ———
-export const groupsHostedBy = (orgId: string) => dir.groups.filter((g) => g.hostOrgId === orgId);
+/** Gruppi di primo livello ospitati da uno spazio territoriale (i sottogruppi stanno sotto il loro genitore). */
+export const groupsHostedBy = (orgId: string) => dir.groups.filter((g) => g.hostOrgId === orgId && !g.parentGroupId);
+export const subgroupsOf = (groupId: string) => dir.groups.filter((g) => g.parentGroupId === groupId);
 /** Catena dal nazionale fino allo spazio (un gruppo è appeso al suo spazio ospitante). */
 export function chainOf(id: string): string[] {
   const g = group(id);
   const base = g ? g.hostOrgId : id;
   const up: string[] = [];
   for (let cur = org(base); cur; cur = cur.parentId ? org(cur.parentId) : undefined) up.unshift(cur.id);
-  return g ? [...up, id] : up;
+  const groups: string[] = [];
+  for (let cur = g; cur; cur = cur.parentGroupId ? group(cur.parentGroupId) : undefined) groups.unshift(cur.id);
+  return [...up, ...groups];
 }
 export const RIGHT_LABEL: Record<string, string> = { lettura: 'Puoi leggere', commento: 'Puoi commentare', modifica: 'Puoi modificare', gestione: 'Puoi gestire' };
+
+export const ROLE_LABEL: Record<Role, string> = {
+  iscritto: 'Iscritto/a', volontario: 'Volontario/a', collaboratore: 'Collabora', coordinatore: 'Coordina', amministratore: 'Amministra',
+};
+const ROLE_NOUN: Record<Role, string> = {
+  iscritto: 'iscritti', volontario: 'volontari', collaboratore: 'collaboratori', coordinatore: 'coordinatori', amministratore: 'amministratori',
+};
+export const JOIN_MODE: Record<JoinMode, { label: string; help: string }> = {
+  aperto: { label: 'Aperto', help: 'Chiunque nella rete può entrare con un tocco.' },
+  su_richiesta: { label: 'Su richiesta', help: 'Si chiede di entrare; decide chi coordina.' },
+  su_invito: { label: 'Solo su invito', help: 'Si entra solo se chi coordina ti invita.' },
+};
+/** La regola in parole, per chi la legge e per chi la configura. */
+export function ruleText(r: JoinRule): { who: string; effect: string } {
+  const src = spaceName(r.from.id);
+  const lvl = r.minRole && r.minRole !== 'iscritto' ? ` (da ${ROLE_NOUN[r.minRole]} in su)` : '';
+  const desc = r.from.type === 'org' && r.from.includeDescendants ? ' e dei suoi sotto-livelli' : '';
+  return {
+    who: `Chi fa parte di ${src}${desc}${lvl}`,
+    effect: r.effect === 'automatico' ? 'entra automaticamente' : 'entra con un tocco, senza approvazione',
+  };
+}
