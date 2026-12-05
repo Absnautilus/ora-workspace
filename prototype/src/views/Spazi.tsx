@@ -7,12 +7,14 @@ import { dayLabel, group, myMemberships, objectSection, org, person, spaceName, 
 import { LevelPips, SpaceChip, SpaceMark, SpaceTypeLabel } from '../components/Space';
 import { chainOf, groupsHostedBy, levelOf, membershipIn, rightOf, RIGHT_LABEL, ROLE_LABEL, SPACE_LABEL, spaceKind, subgroupsOf } from '../data/selectors';
 import { EntryCard, GroupManagement, JoinStatus, SubgroupsCard } from './GroupAccess';
+import { NetworkMap } from './NetworkMap';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
 const ROLE = ROLE_LABEL as Record<string, string>;
 
 export function Spazi({ id, tab }: { id?: string; tab?: string }) {
+  if (id === 'mappa') return <NetworkMap />;
   if (id) return <SpacePage id={id} tab={tab} />;
   return <SpaziHome />;
 }
@@ -29,7 +31,8 @@ function SpaziHome() {
   const mine = myMemberships(app.persona);
   return (
     <>
-      <PageHeader title="Spazi" subtitle="Le organizzazioni, i gruppi e i progetti di cui fai parte." />
+      <PageHeader title="Spazi" subtitle="Le organizzazioni, i gruppi e i progetti di cui fai parte."
+        actions={<a className="btn btn-secondary" href={href({ section: 'spazi', id: 'mappa' })}><Icon name="map" size={18} /> Mappa della rete</a>} />
       <StateView label="i tuoi spazi" isEmpty={mine.length === 0} empty={<EmptyState title="Non fai ancora parte di nessuno spazio"><p>Esplora la rete qui sotto e chiedi di partecipare.</p></EmptyState>}>
         <section aria-labelledby="mine-h" className="block">
           <h2 id="mine-h" className="h-section">I miei spazi</h2>
@@ -134,7 +137,10 @@ function Explore() {
   };
   return (
     <section aria-labelledby="exp-h" className="block">
-      <h2 id="exp-h" className="h-section">Esplora la rete</h2>
+      <div className="section-head">
+        <h2 id="exp-h" className="h-section">Esplora la rete</h2>
+        <a className="more-link" href={href({ section: 'spazi', id: 'mappa' })}><Icon name="map" size={16} /> Vedi come mappa</a>
+      </div>
       <p className="hint">Tutti possono vedere quali spazi esistono. I contenuti restano visibili solo a chi è autorizzato.</p>
       {render(null, 0)}
       <h3 className="h-small">Gruppi e progetti trasversali</h3>

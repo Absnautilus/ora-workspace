@@ -6,9 +6,10 @@
 
 | Verifica | Strumento | Ambito | Esito |
 |---|---|---|---|
-| Regole WCAG 2.0/2.1/2.2 A e AA + best practice | axe-core 4.14 via `@axe-core/playwright` (`tests/a11y.mjs`) | 4 persone × 14 percorsi × 2 viewport; 3 stati forzati × 3 viste × 2 viewport; dialoghi di condivisione, ricerca, modello di accesso, sottogruppo (con errore); modulo regola di ingresso; zoom 400% simulato | **144 controlli, 0 violazioni** |
+| Regole WCAG 2.0/2.1/2.2 A e AA + best practice | axe-core 4.14 via `@axe-core/playwright` (`tests/a11y.mjs`) | 4 persone × 14 percorsi × 2 viewport; 3 stati forzati × 3 viste × 2 viewport; dialoghi di condivisione, ricerca, modello di accesso, sottogruppo (con errore); modulo regola di ingresso; zoom 400% simulato | **155 controlli, 0 violazioni** (inclusa la mappa della rete con regole e ricerca) |
 | Reflow senza scorrimento orizzontale a 320 CSS px (1.4.10) | Script (scrollWidth vs clientWidth) | Stesse pagine a 320×640 e 320×200 | **0 overflow**. La tabella analytics scorre nel proprio contenitore, che è focalizzabile ed etichettato: eccezione ammessa per i dati tabellari. |
-| Percorsi da tastiera | Playwright (`tests/keyboard.mjs`) | 1280px e 375px | **Superati**: skip link primo nel Tab, focus al titolo; `/` e Ctrl+K aprono la ricerca; Esc chiude; focus nel modale e mai sulla pagina sottostante; ritorno del focus al pulsante di apertura; esito annunciato nella live region; nessun elemento focalizzato coperto dalle barre fisse; «Entra nel gruppo» raggiungibile e attivabile con Invio, con Annulla dal toast. |
+| Percorsi da tastiera | Playwright (`tests/keyboard.mjs`) | 1280px e 375px | **Superati**: skip link primo nel Tab, focus al titolo; `/` e Ctrl+K aprono la ricerca; Esc chiude; focus nel modale e mai sulla pagina sottostante; ritorno del focus al pulsante di apertura; esito annunciato nella live region; nessun elemento focalizzato coperto dalle barre fisse; «Entra nel gruppo» raggiungibile e attivabile con Invio, con Annulla dal toast; nella mappa Invio comprime un ramo e seleziona un nodo. |
+| Autorizzazione lato database | `supabase/checks/run-local.sh` su PostgreSQL 16 | 48 controlli su funzioni, RLS e RPC | **Superati** |
 | Logica di autorizzazione | Vitest (`src/auth/engine.test.ts`) | 23 casi (inclusi nidificazione, regole di ingresso, revoca a cascata) | **Superati** |
 | Contrasto dei token | Calcolo con la formula WCAG (tabella in `02-proposta.md`) | Coppie testo/sfondo e controlli/sfondo | Tutte ≥4,5:1 per il testo, ≥3:1 per i controlli; il giallo è escluso da testo e icone |
 
@@ -63,6 +64,7 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | A4 | Le «card cliccabili» usano un link esteso con `::after`: verificare la selezione del testo e la lettura con la navigazione per link | Bassa | Test manuale |
 | A6 | I segni degli spazi sono decorativi (`aria-hidden`): il tipo è sempre nell'etichetta o nel testo vicino, ma in Inbox e Agenda solo il nome è letto, non il tipo | Bassa | Valutare con utenti di lettori di schermo se aggiungere il tipo al nome accessibile |
 | A7 | La gestione dei gruppi usa radio, select e dialoghi nativi; la stima dell'effetto di una regola è in una regione `role=status`, da verificare con lettori di schermo per evitare annunci ripetuti a ogni modifica | Bassa | Test con NVDA e VoiceOver |
+| A8 | Mappa della rete: i nodi sono in ordine gerarchico nel DOM, ma la relazione padre-figlio è espressa solo dalla posizione e dalle linee; l'elenco «Esplora la rete» resta l'alternativa strutturata | Media | Test con lettori di schermo; valutare `aria-level`/`aria-setsize` o un `role=tree` solo dopo test |
 | A5 | Font di sistema: la resa di Android e Windows non è verificata visivamente | Bassa | Test su dispositivi reali |
 
 ## Piano di verifiche manuali (da eseguire, non ancora fatte)

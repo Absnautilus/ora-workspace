@@ -132,6 +132,21 @@ Esigenza: una persona del nazionale o di un altro circolo deve poter lavorare ne
 | Copia delle membership (job periodico) | Semplice da interrogare | Copie incoerenti, revoca in ritardo | Scartata |
 | **Regola sul gruppo che riceve + membership derivata calcolata** | Revoca immediata, decisione locale, spiegabile | Richiede una funzione SQL efficiente (vista materializzata o indice per regola) | **Proposta** |
 
+### Mappa della rete (`#/spazi/mappa`)
+
+Uno schema ad albero dinamico di tutta la rete: territorio, circoli, gruppi ospitati e sottogruppi.
+
+- **Apertura mirata.** È espanso solo il percorso verso i tuoi spazi; gli altri rami mostrano «+N» e si aprono con un tocco. Lo spazio selezionato è già in vista.
+- **Leggibilità.** I nodi riprendono forme e colori dei segni (bordo carbone, giallo, blu, viola). I collegamenti cambiano tratto: pieno per il territorio, tratteggiato per i gruppi ospitati, puntinato per i sottogruppi. I tuoi spazi hanno un segno ✓ e la dicitura «ne fai parte», «coordini» o «automatico».
+- **Controlli:**
+  - ricerca, che evidenzia i nodi e porta in vista il primo risultato;
+  - filtri «Gruppi e progetti» e «Solo i miei spazi»;
+  - sovrapposizione **«Regole di ingresso»**, con frecce dagli spazi di provenienza ai gruppi (automatico o con un tocco);
+  - zoom a pulsanti e «Adatta»;
+  - «Espandi tutto» e «Fino al comunale».
+- **Dettaglio.** Il pannello del nodo selezionato mostra persone, spazi sotto, gruppi ospitati, come si entra, il tuo stato e le regole, più il link allo spazio.
+- **Accessibilità.** I nodi sono pulsanti HTML veri (selezione con `aria-pressed`, rami con `aria-expanded`). Lo zoom non richiede trascinamento o pizzico: c'è lo scorrimento nativo. Un link porta alla **vista a elenco**, che resta l'alternativa testuale completa.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

@@ -103,6 +103,20 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await page.getByRole('button', { name: /Annulla/ }).first().click();
   await page.waitForSelector('text=Puoi entrare subito');
   ok(true, `${tag} Annulla riporta allo stato precedente`);
+
+  // Mappa della rete: comprimere un ramo e selezionare un nodo solo con la tastiera
+  await page.goto(`${BASE}?persona=p-sara#/spazi/mappa`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  const toggleBtn = page.getByRole('button', { name: 'Comprimi ORA! Lombardia' });
+  await toggleBtn.focus();
+  await page.keyboard.press('Enter');
+  ok(await page.getByRole('button', { name: 'Espandi ORA! Lombardia' }).getAttribute('aria-expanded') === 'false', `${tag} mappa: Invio comprime un ramo (aria-expanded)`);
+  await page.getByRole('button', { name: 'Espandi ORA! Lombardia' }).press('Enter');
+  const node = page.getByRole('button', { name: /^Gruppo Ambiente Gruppo/ });
+  await node.focus();
+  await page.keyboard.press('Enter');
+  ok(await node.getAttribute('aria-pressed') === 'true' && await page.locator('#md-h').textContent() === 'Gruppo Ambiente', `${tag} mappa: Invio seleziona il nodo e aggiorna il dettaglio`);
   await page.close();
 }
 

@@ -27,3 +27,7 @@ Leggere [CLAUDE.md](CLAUDE.md) prima di intervenire. Claude deve elaborare una p
 
 ## Review e prototipo
 Proposta UX/UI, prototipo con dati sintetici, backlog e audit di accessibilità: [docs/review](docs/review/README.md). Prototipo in [`prototype/`](prototype).
+
+## Backend
+
+Migrazioni Supabase, motore di autorizzazione e controlli: [`supabase/`](supabase/README.md).
