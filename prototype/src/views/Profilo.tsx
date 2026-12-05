@@ -18,9 +18,9 @@ export const AUDIENCE_LABEL: Record<ProfileAudience, string> = {
 };
 const FIELD_LABEL: Record<Field, string> = { bio: 'presentazione', skills: 'competenze', availability: 'disponibilità', phone: 'telefono', links: 'collegamenti' };
 
-const SKILLS = ['Grafica', 'Social media', 'Scrittura', 'Fotografia', 'Video', 'Logistica', 'Organizzazione eventi', 'Formazione', 'Traduzioni', 'Informatica'];
-const AVAILABILITY = ['Mattine feriali', 'Sere feriali', 'Weekend', 'Occasionalmente'];
-const CONTACT: Record<Profile['contactPref'], string> = { ora: 'Messaggi in ORA!', email: 'Email', telefono: 'Telefono' };
+export const SKILLS = ['Grafica', 'Social media', 'Scrittura', 'Fotografia', 'Video', 'Logistica', 'Organizzazione eventi', 'Formazione', 'Traduzioni', 'Informatica'];
+export const AVAILABILITY = ['Mattine feriali', 'Sere feriali', 'Weekend', 'Occasionalmente'];
+export const CONTACT: Record<Profile['contactPref'], string> = { ora: 'Messaggi in ORA!', email: 'Email', telefono: 'Telefono' };
 const BIO_MAX = 280;
 const MAX_LINKS = 5;
 

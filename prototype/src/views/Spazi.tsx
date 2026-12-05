@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ancestorsOf, can } from '../auth/engine';
+import { ancestorsOf, can, coordinatedScopes } from '../auth/engine';
 import { LinksSection } from '../components/Links';
+import { TrovaAiuto } from './TrovaAiuto';
 import { Icon } from '../components/Icon';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { aggregates, directory as dir, NOW, SUPPRESSION_THRESHOLD } from '../data/fixtures';
@@ -16,6 +17,7 @@ const ROLE = ROLE_LABEL as Record<string, string>;
 
 export function Spazi({ id, tab }: { id?: string; tab?: string }) {
   if (id === 'mappa') return <NetworkMap />;
+  if (id === 'aiuto') return <TrovaAiuto scope={tab} />;
   if (id) return <SpacePage id={id} tab={tab} />;
   return <SpaziHome />;
 }
@@ -33,7 +35,10 @@ function SpaziHome() {
   return (
     <>
       <PageHeader title="Spazi" subtitle="Le organizzazioni, i gruppi e i progetti di cui fai parte."
-        actions={<a className="btn btn-secondary" href={href({ section: 'spazi', id: 'mappa' })}><Icon name="map" size={18} /> Mappa della rete</a>} />
+        actions={<>
+          {coordinatedScopes(dir, app.persona).length > 0 && <a className="btn btn-secondary" href={href({ section: 'spazi', id: 'aiuto' })}><Icon name="users" size={18} /> Trova aiuto</a>}
+          <a className="btn btn-secondary" href={href({ section: 'spazi', id: 'mappa' })}><Icon name="map" size={18} /> Mappa della rete</a>
+        </>} />
       <StateView label="i tuoi spazi" isEmpty={mine.length === 0} empty={<EmptyState title="Non fai ancora parte di nessuno spazio"><p>Esplora la rete qui sotto e chiedi di partecipare.</p></EmptyState>}>
         <section aria-labelledby="mine-h" className="block">
           <h2 id="mine-h" className="h-section">I miei spazi</h2>
@@ -208,6 +213,13 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
           <a href={href({ section: 'spazi', id })} aria-current={current === 'panoramica' ? 'page' : undefined}>Panoramica</a>
           <a href={href({ section: 'spazi', id, tab: 'gestione' })} aria-current={current === 'gestione' ? 'page' : undefined}>Gestione</a>
         </nav>
+      )}
+      {current === 'gestione' && (
+        <a className="helper-callout" href={href({ section: 'spazi', id: 'aiuto', tab: id })}>
+          <span className="helper-callout-icon" aria-hidden="true"><Icon name="users" size={20} /></span>
+          <span><strong>Trova chi può aiutare</strong><span className="hint block">Cerca per competenza tra le persone di {spaceName(id)}.</span></span>
+          <Icon name="chevron" size={18} />
+        </a>
       )}
       {current === 'gestione' ? (g ? <GroupManagement groupId={id} /> : <Management orgId={id} />) : <Overview id={id} member={!!membership} role={membership?.role} />}
     </>

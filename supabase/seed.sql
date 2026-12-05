@@ -118,6 +118,9 @@ insert into public.grants (object_id, subject_type, subject_id, include_descenda
 insert into public.profiles (person_id, pronouns, bio, skills, availability, phone, contact_pref, links, vis_phone, vis_links) values
   ('00000000-0000-4000-8000-000000000002', 'lui', 'Volontario da due anni.', '{Grafica,Logistica}', '{Weekend}', '+39 000 000 0001', 'ora', '[{"url":"https://www.example.org/portfolio-marco","label":"Portfolio"}]', 'coordinatori', 'spazi'),
   ('00000000-0000-4000-8000-000000000006', null, 'Grafico, curo i social del gruppo.', '{Grafica,Video}', '{}', null, 'ora', '[{"url":"https://www.example.org/davide-lavori","label":"Lavori"}]', 'coordinatori', 'solo_io');
+insert into public.profiles (person_id, skills, availability) values
+  ('00000000-0000-4000-8000-000000000001', '{Fotografia}', '{Weekend}'),
+  ('00000000-0000-4000-8000-000000000003', '{Formazione,Grafica}', '{"Sere feriali"}');
 insert into public.profiles (person_id, bio, skills, vis_bio, vis_skills) values
   ('00000000-0000-4000-8000-000000000009', 'Vorrei dare una mano con le locandine.', '{Grafica}', 'coordinatori', 'coordinatori');
 

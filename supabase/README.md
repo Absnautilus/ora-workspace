@@ -12,7 +12,8 @@ Schema, motore di autorizzazione e RPC per ORA! Workspace. Applicano lato databa
 | `migrations/…_rpc.sql` | RPC per il client: `my_memberships`, `my_join_option`, `join_group`, `request_join`, `leave_group`, `decide_join_request`, `create_subgroup`, `apply_access_template` (con `p_dry_run` per l'anteprima). |
 | `seed.sql` | **Solo dati sintetici**, uguali al prototipo. Mai in produzione. |
 | `migrations/…_link_kind.sql`, `…_links_profiles.sql` | Collegamenti esterni come contenuti (`kind = 'collegamento'`, solo `http(s)`, niente duplicati nello stesso spazio). Tabella `profiles` leggibile solo dal titolare; `profile_of()` restituisce agli altri solo i campi consentiti. Anche i nomi in `people` sono visibili solo a chi condivide uno spazio o lo coordina. |
-| `checks/` | 64 controlli eseguibili su un Postgres locale (motore, RLS, RPC, collegamenti, profili). |
+| `migrations/…_find_helpers.sql` | `find_helpers(competenze, disponibilità, spazio)`: ricerca per competenza solo tra le persone degli spazi che chi chiama coordina, nel rispetto della visibilità dei campi; nessun risultato senza competenze; massimo 50 righe. Da aggiungere prima della produzione: audit e limite di frequenza. |
+| `checks/` | 72 controlli eseguibili su un Postgres locale (motore, RLS, RPC, collegamenti, profili, ricerca per competenza). |
 
 ## Regole garantite dal database
 

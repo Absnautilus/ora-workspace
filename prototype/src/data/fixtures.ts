@@ -391,7 +391,7 @@ const vis = (v: Partial<Profile['visibility']> = {}): Profile['visibility'] =>
   ({ bio: 'spazi', skills: 'spazi', availability: 'spazi', phone: 'coordinatori', links: 'spazi', ...v });
 
 export const profiles: Profile[] = [
-  { personId: 'p-giulia', displayName: 'Giulia Ferri', skills: [], availability: [], contactPref: 'ora', links: [], visibility: vis() },
+  { personId: 'p-giulia', displayName: 'Giulia Ferri', skills: ['Fotografia'], availability: ['Weekend'], contactPref: 'ora', links: [], visibility: vis() },
   {
     personId: 'p-marco', displayName: 'Marco Bellini', pronouns: 'lui',
     bio: 'Volontario da due anni. Mi piace organizzare le giornate sul territorio e preparare i materiali.',

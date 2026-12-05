@@ -315,3 +315,43 @@ export function profileFieldVisible(dir: Directory, viewerId: string, ownerId: s
 export function canSeeProfile(dir: Directory, viewerId: string, ownerId: string): boolean {
   return profileFieldVisible(dir, viewerId, ownerId, 'spazi') || profileFieldVisible(dir, viewerId, ownerId, 'coordinatori');
 }
+
+/* ---------- Trova chi può aiutare ---------- */
+
+export interface HelperQuery { skills: string[]; availability?: string[]; scopeId?: string }
+export interface Helper { personId: string; matched: string[]; availability: string[]; scopes: string[] }
+type HelperProfile = { skills: string[]; availability: string[]; visibility: { skills: 'spazi' | 'coordinatori' | 'solo_io'; availability: 'spazi' | 'coordinatori' | 'solo_io' } };
+
+/** Spazi che la persona coordina DIRETTAMENTE: l'unico perimetro della ricerca. */
+export function coordinatedScopes(dir: Directory, personId: string): string[] {
+  return dir.memberships.filter((m) => m.personId === personId && m.status === 'attiva' && m.role === 'coordinatore').map((m) => m.scope.id);
+}
+
+/**
+ * Chi coordina cerca per competenza SOLO tra chi è attivo nei propri spazi (anche tramite regola),
+ * e solo tra chi rende visibili le competenze a chi lo vede. Niente discendenti, niente ricerca di rete,
+ * nessuna ricerca senza almeno una competenza (non è un elenco iscritti).
+ */
+export function findHelpers(dir: Directory, profiles: Record<string, HelperProfile | undefined>, viewerId: string, q: HelperQuery): Helper[] {
+  if (q.skills.length === 0) return [];
+  const mine = coordinatedScopes(dir, viewerId);
+  const scopes = q.scopeId ? mine.filter((s) => s === q.scopeId) : mine;
+  if (scopes.length === 0) return [];
+  const want = q.skills.map((s) => s.toLowerCase());
+  const out: Helper[] = [];
+  for (const p of dir.people) {
+    if (p.id === viewerId) continue;
+    const prof = profiles[p.id];
+    if (!prof) continue;
+    const inScopes = membershipsOf(dir, p.id).filter((m) => m.status === 'attiva' && scopes.includes(m.scope.id)).map((m) => m.scope.id);
+    if (inScopes.length === 0) continue;
+    if (!profileFieldVisible(dir, viewerId, p.id, prof.visibility.skills)) continue;
+    const matched = prof.skills.filter((s) => want.includes(s.toLowerCase()));
+    if (matched.length === 0) continue;
+    const availVisible = profileFieldVisible(dir, viewerId, p.id, prof.visibility.availability);
+    const availability = availVisible ? prof.availability : [];
+    if (q.availability?.length && !q.availability.some((a) => availability.includes(a))) continue;
+    out.push({ personId: p.id, matched, availability, scopes: inScopes });
+  }
+  return out.sort((a, b) => b.matched.length - a.matched.length || a.personId.localeCompare(b.personId));
+}

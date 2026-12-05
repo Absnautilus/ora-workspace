@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, canSeeProfile, checkConflicts, effectiveRight, groupDepth, joinOption, membershipsOf, profileFieldVisible, visibleTo } from './engine';
-import { directory as dir, inbox, links, objectMap } from '../data/fixtures';
+import { audience, can, canSeeProfile, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
+import { directory as dir, inbox, links, objectMap, profiles } from '../data/fixtures';
 import { parseLink } from '../data/selectors';
 import type { SharedObject } from './types';
 
@@ -184,5 +184,36 @@ describe('collegamenti esterni', () => {
     expect(p.ok && p.url.startsWith('https://') && p.service === 'archivio').toBe(true);
     const t = parseLink('https://t.me/esempio');
     expect(t.ok && t.service === 'chat').toBe(true);
+  });
+});
+
+describe('trova chi può aiutare', () => {
+  const profs = Object.fromEntries(profiles.map((p) => [p.personId, p]));
+  const ids = (h: { personId: string }[]) => h.map((x) => x.personId).sort();
+  it('chi coordina trova per competenza tra i membri dei propri spazi, anche entrati per regola', () => {
+    expect(ids(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'] }))).toEqual(['p-davide', 'p-marco', 'p-sara']);
+  });
+  it('senza competenza scelta non restituisce nessuno (non è un elenco iscritti)', () => {
+    expect(findHelpers(dir, profs, 'p-luca', { skills: [] })).toHaveLength(0);
+  });
+  it('chi non coordina non trova nessuno', () => {
+    expect(findHelpers(dir, profs, 'p-marco', { skills: ['Grafica'] })).toHaveLength(0);
+  });
+  it('nessuna ricerca dall’alto: la provincia non cerca nei circoli', () => {
+    expect(ids(findHelpers(dir, profs, 'p-sara', { skills: ['Grafica'] }))).not.toContain('p-marco');
+  });
+  it('chi ha chiesto di entrare non compare: non è ancora membro', () => {
+    expect(ids(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'] }))).not.toContain('p-irene');
+  });
+  it('competenze visibili solo a sé: la persona non è trovabile', () => {
+    const p2 = { ...profs, 'p-marco': { ...profs['p-marco'], visibility: { ...profs['p-marco'].visibility, skills: 'solo_io' as const } } };
+    expect(ids(findHelpers(dir, p2, 'p-luca', { skills: ['Grafica'] }))).not.toContain('p-marco');
+  });
+  it('il filtro per spazio accetta solo spazi coordinati', () => {
+    expect(ids(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'], scopeId: 'circ-navigli' }))).toEqual(['p-marco']);
+    expect(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'], scopeId: 'g-ambiente' })).toHaveLength(0);
+  });
+  it('la disponibilità filtra solo se visibile', () => {
+    expect(ids(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'], availability: ['Weekend'] }))).toEqual(['p-marco']);
   });
 });

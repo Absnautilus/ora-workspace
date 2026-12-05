@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const SHOTS = process.env.SHOTS; // cartella opzionale per gli screenshot
 const personas = ['p-giulia', 'p-marco', 'p-sara', 'p-luca'];
-const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta'];
+const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta', '#/spazi/aiuto'];
 const states = ['caricamento', 'errore', 'vuoto'];
 const viewports = [{ w: 320, h: 640, name: 'mobile320' }, { w: 1280, h: 800, name: 'desktop' }];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -104,6 +104,15 @@ for (const vp of viewports) {
   await page.getByRole('textbox', { name: /^Telefono/ }).fill('abc');
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await check(page, `${vp.name} profilo con errori`);
+  // Trova chi può aiutare: risultati, nessun risultato, invito inviato
+  await page.goto(`${BASE}?persona=p-luca#/spazi/aiuto`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByLabel('Fotografia', { exact: true }).check();
+  await page.getByRole('button', { name: /^Invita in Gruppo Grafica/ }).click();
+  await check(page, `${vp.name} trova aiuto con invito`);
+  await page.getByLabel('Informatica', { exact: true }).check();
+  await page.getByLabel('Fotografia', { exact: true }).uncheck();
+  await check(page, `${vp.name} trova aiuto senza risultati`);
   await ctx.close();
 }
 
@@ -111,7 +120,7 @@ for (const vp of viewports) {
 {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const page = await ctx.newPage();
-  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo']) {
+  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo', '#/spazi/aiuto']) {
     await page.goto(`${BASE}?persona=p-marco${r}`);
     await page.waitForSelector('main h1 >> visible=true');
     await check(page, `zoom400 ${r}`);

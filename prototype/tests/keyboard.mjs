@@ -132,6 +132,20 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   ok(await page.getByText('Stanza per le riunioni').count() > 0, `${tag} collegamento: Invio invia il modulo e il collegamento compare`);
   ok(await page.evaluate(() => !!document.activeElement?.closest('main')), `${tag} collegamento: il focus torna nella pagina`);
 
+  // Trova chi può aiutare: competenza scelta con Spazio, conteggio annunciato, invito con Invio
+  await page.goto(`${BASE}?persona=p-luca#/spazi/aiuto`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByLabel('Fotografia', { exact: true }).focus();
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent === '1 persona'));
+  ok(true, `${tag} trova aiuto: Spazio seleziona la competenza e il conteggio è annunciato`);
+  const inv = page.getByRole('button', { name: /^Invita in Gruppo Grafica/ });
+  await inv.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.toast, [role=status]')?.textContent?.includes('Entrerà solo se accetta') || [...document.querySelectorAll('[role=status]')].some((s) => s.textContent?.includes('Entrerà solo se accetta')));
+  ok(await page.getByText('Invito inviato').count() > 0, `${tag} trova aiuto: Invio invia l’invito, che resta da accettare`);
+
   // Profilo: errore annunciato, il riepilogo riceve il focus e porta al campo
   await page.goto(`${BASE}?persona=p-giulia#/profilo`);
   await page.waitForSelector('main h1 >> visible=true');

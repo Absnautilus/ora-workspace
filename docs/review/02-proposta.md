@@ -176,6 +176,22 @@ Il profilo si raggiunge dall'avatar in alto a destra. Il pulsante «Demo» è or
 
 Alternativa scartata: un indicatore «profilo completo all'N%». Spinge a condividere più del necessario.
 
+### Trova chi può aiutare (`#/spazi/aiuto`)
+
+Serve a chi coordina quando deve trovare, per esempio, qualcuno che sappia fare grafica per l'assemblea. Si apre da tre punti: il centro operativo in *Oggi*, il pulsante «Trova aiuto» in *Spazi* e la scheda in cima a *Gestione* di ogni spazio, che parte già filtrata su quello spazio.
+
+- **Perimetro stretto:** solo chi coordina direttamente uno spazio, e solo tra le persone attive in quello spazio, comprese quelle entrate per regola. Gli spazi sottostanti non sono inclusi, coerentemente con «niente eredità dall'alto». Chi coordina la provincia chiede a chi coordina i circoli.
+- **Consenso:** compare solo chi rende visibili le competenze a chi coordina. Lo stesso vale per la disponibilità e il telefono.
+- **Non è un elenco iscritti:** senza almeno una competenza scelta non c'è nessun risultato. La ricerca non si salva e non si esporta.
+- **Risultati utili all'azione:**
+  - le competenze che corrispondono, la disponibilità e in quale dei tuoi spazi si trova la persona, con «automatico tramite…» se è entrata per regola;
+  - il canale di contatto preferito;
+  - «Scrivi» e «Invita in [gruppo che coordini]». L'invito non aggiunge nessuno: decide la persona.
+- **Stati:** se non hai scelto nulla, si spiega perché la ricerca parte da una competenza. Se non c'è nessun risultato compaiono suggerimenti concreti: togli la disponibilità, cerca in tutti i tuoi spazi, chiedi nella discussione. Chi non coordina vede una spiegazione e un'alternativa.
+- **Su mobile** i filtri «Dove e quando» stanno in un riquadro apribile, così i risultati arrivano prima.
+
+Alternativa scartata: una ricerca per competenza su tutta la rete. Sarebbe comoda, ma trasformerebbe i profili in un archivio interrogabile da chiunque abbia un ruolo, contro il principio di minimizzazione.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

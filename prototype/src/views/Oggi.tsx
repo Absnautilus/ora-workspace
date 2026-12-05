@@ -147,7 +147,10 @@ function OperationsCard({ orgId, approvals }: { orgId: string; approvals: number
         <li><span className="stat-num">{pending}</span> {pending === 1 ? 'iscrizione' : 'iscrizioni'} in attesa</li>
         <li><span className="stat-num">{approvals}</span> {approvals === 1 ? 'approvazione' : 'approvazioni'}</li>
       </ul>
-      <a className="btn btn-small btn-primary" href={href({ section: 'spazi', id: orgId, tab: 'gestione' })}>Apri la gestione</a>
+      <div className="row-actions">
+        <a className="btn btn-small btn-primary" href={href({ section: 'spazi', id: orgId, tab: 'gestione' })}>Apri la gestione</a>
+        <a className="btn btn-small btn-secondary" href={href({ section: 'spazi', id: 'aiuto' })}><Icon name="users" size={16} /> Trova chi può aiutare</a>
+      </div>
     </section>
   );
 }
