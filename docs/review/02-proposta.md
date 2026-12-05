@@ -1,0 +1,198 @@
+# 2. Proposta: architettura informativa, navigazione, design system
+
+## Principio guida: ogni cosa ha un solo posto dove si chiude
+
+Il problema principale individuato (P1, P2) è la sovrapposizione tra aggregatori. Propongo tre regole:
+
+1. **Pagina canonica unica per oggetto.** Un evento si apre in *Agenda*. Attività, documenti e discussioni si aprono in *Lavoro*. Ovunque compaiano, cioè in Inbox, Oggi, ricerca o spazio, sono **link** alla stessa pagina, mai copie. La pagina mostra «Appare in: …», così si capisce che è un oggetto solo.
+2. **Inbox = ciò che ti è stato indirizzato; Lavoro = ciò di cui sei responsabile nel tempo; Oggi = solo una selezione.** *Oggi* non è un terzo feed: mostra al massimo 3 priorità, deduplicate per oggetto e calcolate dalle altre due, più i prossimi appuntamenti.
+3. **Un oggetto = una riga in Inbox.** Le notifiche sullo stesso oggetto vengono raggruppate («+1 altro»), anche se arrivano da contesti diversi. Il caso è nel prototipo: due notifiche sulla pulizia del parco, da Gruppo Ambiente e da Circolo Navigli, producono una riga sola.
+
+## Navigazione
+
+**Cinque sezioni, rinominando Home in «Oggi».** «Home» non dice cosa contiene, «Oggi» sì, e limita le attese: niente bacheca infinita.
+
+| Sezione | Contiene | Non contiene |
+|---|---|---|
+| **Oggi** | Primi passi (nuovi iscritti), centro operativo (chi coordina), max 3 priorità, prossimi appuntamenti, preferiti | Feed, novità generiche |
+| **Inbox** | Una riga per oggetto con menzioni, richieste, messaggi, inviti. Filtri *Da gestire / Tutto / Fatto*. «Fatto» con Annulla | Il contenuto stesso, che si apre a destra su desktop e a tutta pagina su mobile |
+| **Agenda** | Calendario federato di tutti i miei spazi, filtri per spazio additivi, «solo dove partecipo», abbonamento ICS | Eventi non condivisi con me |
+| **Lavoro** | Approvazioni da decidere, attività assegnate, gruppi e progetti | Notifiche |
+| **Spazi** | I miei spazi (con ruolo), esplorazione della rete, pagina di ogni spazio. **Gestione** come sotto-sezione dello spazio, visibile solo a chi coordina | Un selettore globale di contesto |
+
+- **Mobile:** barra in basso con 5 voci da 64px, icona e testo sempre visibili. Ricerca e profilo sono in alto. Con altezza utile sotto i 480px (zoom 400%, telefono in orizzontale) le barre non sono più fisse, così non coprono il contenuto né il focus.
+- **Desktop (≥960px):** barra laterale. Inbox su due colonne (≥1100px) per lo smistamento rapido.
+- **Ricerca globale:** sempre in alto, apribile con `/` o `Ctrl+K`. Filtra con lo stesso motore di autorizzazione: non rivela l'esistenza di contenuti non autorizzati. Gli *spazi* invece sono individuabili, perché chi chiede di entrare deve poterli trovare.
+- **Centro operativo (P5)** non diventa una sesta sezione. È una **card in Oggi**, solo per chi coordina, che porta a *Spazi › [spazio] › Gestione*. Chi non coordina non vede nulla in più.
+- **Registro decisioni (P8):** propongo che sia un *tipo di oggetto* (decisione) con pagina canonica in Lavoro, filtrabile per spazio. Non è nel prototipo: è la voce B-12 del backlog.
+
+### Alternative valutate
+
+| Alternativa | Pro | Contro | Esito |
+|---|---|---|---|
+| **A. Cinque sezioni come da specifica, Home come bacheca** | Familiare | Tre aggregatori sovrapposti (P1) | Scartata nella forma, mantenuta nel numero |
+| **B. Quattro sezioni: Oggi unito a Inbox** | Una sola lista di cose da fare | L'Inbox diventa lunga; il nuovo iscritto, con Inbox quasi vuota, perde l'orientamento | Valida per utenti esperti; da testare con B-15 |
+| **C. Contesto prima (stile Slack): spazio corrente, poi sezioni** | Spazi molto autonomi | Errori di modalità (P3); per vedere la propria settimana servono N cambi di spazio | Scartata: va contro l'«ambiente personale che aggrega» (`README.md:6`) |
+| **D. Raccomandata: cinque sezioni con proprietà esplicite e contesto per oggetto** | Ogni cosa ha un posto, il contesto si vede sull'oggetto e non è uno stato globale | «Oggi» deve restare disciplinato: limite di 3 priorità | **Proposta** |
+
+## Condivisione (P4): rendere visibile l'effetto prima di salvare
+
+Il dialogo «Condividi» del prototipo:
+
+- elenco dei destinatari con diritto *per destinatario*, spiegato a parole: «vede e commenta», non solo «commento»;
+- checkbox **«Includi i N livelli sotto»**, disattivata per default (nessuna eredità indiscriminata);
+- aggiunta multipla senza chiudere il pannello; ogni aggiunta è annunciata ai lettori di schermo;
+- **effetto**: stima delle persone raggiunte e **verifica dei conflitti** (duplicati, diritti più bassi coperti da altri più alti, condivisioni molto ampie con modifica);
+- **«Controlla l'accesso di una persona»**: risponde a «perché X vede o non vede questo?» indicando le concessioni che contano;
+- dopo il salvataggio, conferma con **Annulla**.
+
+Il motore (`prototype/src/auth/engine.ts`) è una **simulazione** per spiegare le regole. In produzione la stessa logica va in Postgres: policy RLS che richiamano una funzione `effective_right(person, object)`, applicata a tutte le tabelle, viste di ricerca, notifiche e allegati in storage. Le analytics vanno servite solo da viste aggregate con soglia minima.
+
+## Design system (v2)
+
+**Riferimenti:** l'impostazione desktop di Stripe (barra laterale chiara, contenuto su bianco, bordi sottili, ombre leggere, tipografia compatta, elenchi a righe sottili, etichette di stato tenui) e i componenti mobile del riferimento fornito: pillole, riquadri dei giorni, chat a bolle e banner contestuale. La palette di brand resta invariata.
+
+| Token | Valore | Uso | Contrasto misurato |
+|---|---|---|---|
+| `--c-ink` | #242620 | Testo, pulsanti primari, selezione | 15,3:1 su bianco |
+| `--c-ink-2` | #5C5F55 | Testo secondario | 6,5:1 su bianco, 6,1:1 su #F7F8F4 |
+| `--c-control` | #8A8D82 | Bordi dei campi | 3,38:1 su bianco (≥3:1 richiesto) |
+| `--c-hair` | #E4E5DF | Separatori e bordi di card (decorativi) | — |
+| `--c-yellow` | #FFDB59 | **Solo superficie** con testo carbone: voce di navigazione attiva, riquadro data, etichetta «Azione richiesta», ruolo | 11,3:1 con carbone; **mai testo o icona su bianco (1,35:1)** |
+| `--c-yellow-soft` | #FFF6D1 | Riquadri contestuali (decisioni, centro operativo, elemento selezionato) | 14,1:1 con carbone |
+| `--c-canvas` / `--c-mineral` | #F7F8F4 / #F3F4F0 | Sfondo mobile, barra laterale, intestazioni di tabella | — |
+| Stati | ok #1E6B3A su #E7F3EC · info #1F4E8C su #E8EEF8 · warn #7A4F00 su #FBF1DC · bad #B3261E su #FBEAE9 | Etichette a pillola, sempre con testo | da 5,6:1 a 7,1:1 |
+
+- **Tipografia:** Inter (Google Fonts, con ripiego sul font di sistema), titoli 700 con interlinea stretta, testo di base 15–16px, cifre tabellari.
+- **Superfici:** card bianche con bordo sottile e ombra a due livelli; dialoghi con ombra ampia e piede su sfondo tenue; angoli 8/12/16px, pillole per filtri, stati e scelte.
+- **Icone:** [Lucide](https://lucide.dev), tratto 1,75, sempre decorative (`aria-hidden`) accanto a un testo.
+- **Componenti nuovi:** striscia dei 7 giorni in Agenda (riquadri con punti per gli eventi e numero di eventi nel nome accessibile), chat a bolle con campo arrotondato e pulsante di invio circolare, riquadro data negli appuntamenti, centro operativo e primi passi compatti in Oggi.
+- **Stati non affidati al colore:** voce attiva con sfondo e grassetto, filtri attivi con sfondo pieno e ✓, stati con testo, giorno corrente con bordo più spesso.
+- **Target:** 44px minimi su ogni controllo.
+- **Pulsanti:** volume leggero (gradiente verticale, luce interna in alto, bordo inferiore più scuro), stato premuto con spostamento di 1px, varianti primaria (carbone), secondaria (bianca), accento (gialla, solo con testo carbone) e fantasma. Etichette di ruolo e «Azione richiesta» con icona, bordo e luce interna.
+- **Glassmorphism:** solo per elementi sopra il contenuto (barra in alto, barra di navigazione mobile fluttuante, barra laterale, schede in evidenza, dettaglio affiancato, toast, dialoghi), con opacità ≥ 0,72 su fondi chiari. Con `prefers-reduced-transparency: reduce` tutte le superfici diventano piene.
+- **Movimento:** transizioni brevi solo con `prefers-reduced-motion: no-preference`.
+- **Contrasto forzato:** regole `forced-colors` per mantenere distinguibili gli stati.
+
+### Identità degli spazi, livelli e priorità (v2.2)
+
+Problema emerso dalla revisione: circoli, gruppi e progetti apparivano tutti come testo uguale, i livelli territoriali non si leggevano e le priorità si riducevano a un'unica etichetta «Azione richiesta».
+
+| Tipo | Segno | Colore | Significato |
+|---|---|---|---|
+| Territoriale (nazionale → comunale) | Quadrato arrotondato, icona istituzione | Carbone | La struttura; affiancato da **5 tacche di livello** |
+| Circolo | Cerchio, icona casa | Giallo con bordo carbone | La sede locale (livello 5) |
+| Gruppo | Esagono, icona persone | Blu #1F4E8C | Tematico e stabile, **trasversale** |
+| Progetto | Goccia/etichetta, icona razzo | Viola #4F3A8F | Trasversale e a termine |
+
+- Il segno compare ovunque c'è un contesto: Inbox, Agenda (anche nei filtri), Lavoro, dettaglio («Appare in»), ricerca, preferiti, albero della rete.
+- In *Spazi* i miei spazi sono divisi in **Territorio / Circoli / Gruppi / Progetti**, ordinati per livello. La pagina di uno spazio mostra la **scala dei livelli** con link a quelli superiori.
+- **Priorità a tre livelli, stessa regola ovunque:** *Urgente* (scade oggi o aspetta una tua decisione), *Importante* (menzione, assegnazione, invito o scadenza entro 3 giorni), *Da leggere*. L'Inbox è raggruppata in queste sezioni con titolo, conteggio e spiegazione; *Oggi* e *Lavoro* usano gli stessi badge. «Importante» evita il conflitto con lo stato dell'attività «Da fare».
+- **Card mobile:** raggio 20px, ombra morbida a due livelli, separatori interni rientrati, tessera iniziale con l'icona del tipo di contenuto, orario degli eventi in pillola sopra il titolo.
+
+### Nidificazione: gruppi locali e accesso alle risorse
+
+Caso: il **Gruppo Grafica** del Circolo Navigli. Proposta, già nel prototipo (`#/spazi/g-grafica`):
+
+1. **Il gruppo è ospitato da uno spazio** (`hostOrgId`): compare *sotto* il circolo nell'albero «Esplora la rete», nella scala dei livelli e nella colonna «Gruppi e progetti di questo spazio».
+2. **L'appartenenza resta separata.** Si può stare nel gruppo senza essere iscritti al circolo: nel prototipo Davide viene dal Circolo NoLo. Essere nel circolo non porta automaticamente nel gruppo.
+3. **Le risorse si collegano, non si ereditano.** Il circolo condivide con il gruppo ciò che serve, come il «Kit grafico del circolo», con un diritto preciso (qui *modifica*). La pagina del gruppo le elenca in «Risorse condivise con il gruppo» con il diritto a parole e lo spazio d'origine. Il lavoro interno del gruppo, come la locandina, resta del gruppo.
+4. **Nessuna eredità dall'alto.** Chi coordina il comune o la provincia non vede il gruppo locale se non viene invitato. Lo verificano 4 test sul motore.
+
+| Alternativa | Pro | Contro | Esito |
+|---|---|---|---|
+| Gruppo come sotto-livello territoriale (livello 6) | Semplice da disegnare | Mescola territorio e funzione; chi viene da fuori dovrebbe «iscriversi» al circolo | Scartata |
+| Il gruppo eredita tutto ciò che vede il circolo | Zero configurazione | Viola default deny; un esterno vedrebbe il direttivo | Scartata |
+| **Gruppo ospitato + risorse collegate esplicitamente** | Chiaro, revocabile, coerente col motore | Serve un passo per collegare le risorse: mitigato da B-19 (modelli di accesso) | **Proposta** |
+
+### Modalità di ingresso, regole e modelli di accesso
+
+Esigenza: una persona del nazionale o di un altro circolo deve poter lavorare nel Gruppo Grafica di un circolo; chi è già nella rete grafica di un livello superiore deve entrare senza attrito.
+
+**Tre modalità di base** (per chi non rientra in una regola): *Aperto* (entra con un tocco), *Su richiesta* (decide chi coordina), *Solo su invito*.
+
+**Regole di ingresso**, valutate prima della modalità. Ogni regola indica:
+- **da dove arriva la persona**: uno spazio territoriale, con o senza sotto-livelli, oppure un gruppo;
+- **il ruolo minimo** in quello spazio, per esempio «da volontari in su»;
+- **l'effetto:**
+  - *entra con un tocco*: vede «Entra nel gruppo» e sceglie lei;
+  - *entra automaticamente*: è membro finché resta nello spazio d'origine. La membership è **derivata** e calcolata a ogni richiesta: se la persona esce dalla rete nazionale, esce anche dal gruppo locale. Una sospensione diretta prevale sempre sulla regola.
+
+**Chi decide.** Le regole le stabilisce chi coordina il gruppo che *riceve* le persone. Un livello superiore non può imporle dall'alto: così resta valido il vincolo «nessuna eredità indiscriminata». Nel prototipo il Gruppo Grafica del circolo dice: «Chi fa parte della Rete Grafica nazionale entra automaticamente».
+
+**Trasparenza.** La card «Come si entra» è visibile a tutti. Chi non è membro vede il suo caso: *Puoi entrare subito* (e perché), *Si entra su richiesta*, *Solo su invito*, *Richiesta in attesa*, *Partecipazione sospesa*.
+
+**Sottogruppi.** Profondità massima 2. Il sottogruppo compare nella scala dei livelli e nell'albero sotto il gruppo genitore e non eredita contenuti. Alla creazione propone «Chi è nel gruppo genitore entra con un tocco».
+
+**Modelli di accesso.** Sono pacchetti di risorse preparati da chi coordina lo spazio che le possiede, per esempio «Comunicazione del circolo». Prima di applicarli si vede un'anteprima per risorsa: *Nuovo accesso*, *Diritto aumentato* o *Già presente*; un diritto più alto non viene mai abbassato. Dopo l'applicazione c'è **Annulla**. Ogni risorsa collegata si può poi **scollegare** singolarmente.
+
+| Alternativa per «entra automaticamente dai livelli superiori» | Pro | Contro | Esito |
+|---|---|---|---|
+| Il gruppo nazionale «spinge» i membri in tutti i gruppi locali | Zero configurazione locale | Eredità dall'alto; i circoli perdono il controllo | Scartata |
+| Copia delle membership (job periodico) | Semplice da interrogare | Copie incoerenti, revoca in ritardo | Scartata |
+| **Regola sul gruppo che riceve + membership derivata calcolata** | Revoca immediata, decisione locale, spiegabile | Richiede una funzione SQL efficiente (vista materializzata o indice per regola) | **Proposta** |
+
+### Mappa della rete (`#/spazi/mappa`)
+
+Uno schema ad albero dinamico di tutta la rete: territorio, circoli, gruppi ospitati e sottogruppi.
+
+- **Apertura mirata.** È espanso solo il percorso verso i tuoi spazi; gli altri rami mostrano «+N» e si aprono con un tocco. Lo spazio selezionato è già in vista.
+- **Leggibilità.** I nodi riprendono forme e colori dei segni (bordo carbone, giallo, blu, viola). I collegamenti cambiano tratto: pieno per il territorio, tratteggiato per i gruppi ospitati, puntinato per i sottogruppi. I tuoi spazi hanno un segno ✓ e la dicitura «ne fai parte», «coordini» o «automatico».
+- **Controlli:**
+  - ricerca, che evidenzia i nodi e porta in vista il primo risultato;
+  - filtri «Gruppi e progetti» e «Solo i miei spazi»;
+  - sovrapposizione **«Regole di ingresso»**, con frecce dagli spazi di provenienza ai gruppi (automatico o con un tocco);
+  - zoom a pulsanti e «Adatta»;
+  - «Espandi tutto» e «Fino al comunale».
+- **Dettaglio.** Il pannello del nodo selezionato mostra persone, spazi sotto, gruppi ospitati, come si entra, il tuo stato e le regole, più il link allo spazio.
+- **Accessibilità.** I nodi sono pulsanti HTML veri (selezione con `aria-pressed`, rami con `aria-expanded`). Lo zoom non richiede trascinamento o pizzico: c'è lo scorrimento nativo. Un link porta alla **vista a elenco**, che resta l'alternativa testuale completa.
+
+### Collegamenti esterni (Drive, social, chat, riunioni)
+
+Ogni spazio ha una sezione **Collegamenti**, in alto nella panoramica perché è la cosa che si cerca più spesso («dov'è la cartella?»).
+
+- **Due gruppi, due domande:** *Strumenti di lavoro* (archivi e file, videochiamate, chat, moduli) e *Canali pubblici* (social, sito).
+- **Riconoscimento dall'indirizzo:** basta incollare il link. Il servizio viene riconosciuto (Google Drive, Figma, Instagram, Telegram, Jitsi, Zoom, moduli…) e suggerisce titolo e pubblico. Niente loghi di marchi: il nome del servizio è scritto, l'icona è generica.
+- **Un collegamento è un contenuto come gli altri:** ha proprietario e concessioni, passa dallo stesso motore di autorizzazione e dalle stesse RLS. Se lo stesso indirizzo esiste già in un altro spazio, il dialogo propone **«Mostra anche qui»**, che aggiunge una concessione invece di creare una copia.
+- **Pubblico predefinito secondo il tipo:** i canali pubblici vanno a tutta la rete, il resto allo spazio.
+- **Permessi esterni dichiarati:** per Drive, chat e moduli un avviso ricorda che ORA! decide chi *vede* il link, non chi può *aprire* il contenuto.
+- **Sicurezza:** sono accettati solo indirizzi `http(s)`, controllati anche dal database; i link si aprono in una nuova scheda con `noopener noreferrer`.
+
+Alternativa scartata: una sezione «Link» globale. Separa i link dal contesto e ne moltiplica le copie.
+
+### Profilo personale (`#/profilo`)
+
+Il profilo si raggiunge dall'avatar in alto a destra. Il pulsante «Demo» è ora separato.
+
+- **Minimo indispensabile:** solo il nome è obbligatorio. Gli altri campi sono facoltativi:
+  - pronomi e presentazione (massimo 280 caratteri);
+  - competenze («come puoi dare una mano») e disponibilità;
+  - telefono e canale di contatto preferito;
+  - fino a 5 collegamenti personali.
+- **Chi vede cosa, campo per campo:** chi condivide uno spazio con te, solo chi coordina i tuoi spazi, oppure solo tu. I valori predefiniti sono prudenti (telefono solo a chi coordina). Vale la stessa regola del motore: niente visibilità dall'alto. Chi chiede di entrare in un gruppo si mostra a chi lo coordina, così può decidere.
+- **Anteprima «Come ti vedono»:** accanto al modulo su desktop, raggiungibile con un link su mobile. Elenca anche cosa *non* vedono.
+- **Salvataggio esplicito:** una barra «Modifiche non salvate» resta in vista solo quando serve, con Annulla. Gli errori compaiono in un riepilogo che riceve il focus e porta ai campi.
+- **Tutela dei dati:** nessun campo su opinioni, appartenenze esterne o salute. Le competenze servono a collaborare, non a profilare; le statistiche restano aggregate. Lato server la tabella `profiles` la legge solo il titolare, e gli altri passano da `profile_of()`, che non restituisce i campi non consentiti.
+
+Alternativa scartata: un indicatore «profilo completo all'N%». Spinge a condividere più del necessario.
+
+## Modelli di interazione standard (per ridurre il carico cognitivo)
+
+| Situazione | Pattern scelto | Perché |
+|---|---|---|
+| Scelte esclusive (RSVP, preferenze) | Radio nativi stilizzati | Frecce e lettori di schermo funzionano senza ARIA aggiuntivo |
+| Filtri combinabili | Pulsanti `aria-pressed` + spunta visibile | Stato annunciato e visibile anche senza colore |
+| Gerarchia territoriale | Elenco annidato con pulsanti di espansione | Più robusto di `role=tree`, nessuna scorciatoia da imparare |
+| Riordino o spostamento (futuro) | Select di stato o pulsanti «Sposta su/giù», mai solo drag and drop | Criterio 2.5.7 |
+| Azioni reversibili | Esecuzione immediata + toast con **Annulla** | Meno conferme bloccanti, meno passaggi |
+| Azioni distruttive o di ampia portata | Avviso inline prima di salvare, come nella verifica dei conflitti | Prevenzione degli errori senza un modale in più |
+| Feedback | Live region `role=status` sempre presente; errori `role=alert` con «Riprova» | Esito annunciato senza spostare il focus |
+
+## Effetto atteso sulla frizione (da validare con test)
+
+| Compito | Prima (ipotesi su specifica non vincolata) | Proposta |
+|---|---|---|
+| Approvare una richiesta | Trovarla tra Home, Inbox o Lavoro, aprirla, approvare | Oggi → richiesta → **Approva** (2 tocchi da apertura app) |
+| Vedere i miei eventi di tutti gli spazi | Cambiare spazio N volte | Agenda (1 tocco), filtri opzionali |
+| Capire perché un collega non vede un documento | Chiedere a un amministratore | Condividi → «Controlla l'accesso» |
+| Nuovo iscritto: orientarsi | Cercare l'onboarding in Spazi | Primi passi in Oggi, 4 passi con stato |
