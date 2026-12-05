@@ -5,17 +5,19 @@ import { directory, NOW, objectMap } from '../data/fixtures';
 import { PriorityBadge, SpaceChip, SpaceMark } from '../components/Space';
 import { dayLabel, dueLabel, inboxThreads, INBOX_LABEL, myMemberships, myTasks, objectSection, person, PRIORITY_ORDER, spaceName, taskPriority, threadPriority, timeLabel, visibleEvents, type Priority as Level } from '../data/selectors';
 import { useApp } from '../state/app';
+import { openInvites } from '../auth/engine';
 import { href } from '../state/router';
 
 const dateFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox'; p: Level; }
+interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox' | 'spazi'; p: Level; }
 
 export function Oggi() {
   const app = useApp();
   const { persona, objects } = app;
   const me = person(persona);
   const open = inboxThreads(persona, objects).filter((t) => !app.done.has(t.objectId));
+  const invitesOpen = openInvites(directory, persona).length;
   const threads = open.filter((t) => t.needsAction);
   const tasks = myTasks(persona, objects).filter((t) => app.taskStatus(t.objectId) !== 'fatto');
   const events = visibleEvents(persona, objects).filter((e) => new Date(e.end) >= NOW);
@@ -30,6 +32,10 @@ export function Oggi() {
       const k = th.kinds.find((x) => x !== 'messaggio' && x !== 'aggiornamento') ?? th.latest.kind;
       pri.set(th.objectId, { objectId: th.objectId, title: th.obj.title, reason: `${INBOX_LABEL[k]} · ${person(th.latest.fromId).name}`, section: objectSection(th.obj), p: threadPriority(th) });
     }
+  }
+  // Inviti ai gruppi: una riga per invito, che porta alla pagina del gruppo dove si accetta o si rifiuta.
+  for (const m of openInvites(directory, persona)) {
+    pri.set(`inv:${m.scope.id}`, { objectId: m.scope.id, title: `Invito in ${spaceName(m.scope.id)}`, reason: `Invito · ${person(m.invite!.by).name}`, section: 'spazi', p: 'da_fare' });
   }
   const priorities = [...pri.values()].sort((a, b) => PRIORITY_ORDER.indexOf(a.p) - PRIORITY_ORDER.indexOf(b.p));
   const shown = priorities.slice(0, 3);
@@ -72,8 +78,8 @@ export function Oggi() {
                 ))}
               </ul>
             )}
-            {open.length > 0 && (
-              <a className="more-link" href={href({ section: 'inbox' })}>Apri l’Inbox ({open.length} da gestire)</a>
+            {open.length + invitesOpen > 0 && (
+              <a className="more-link" href={href({ section: 'inbox' })}>Apri l’Inbox ({open.length + invitesOpen} da gestire)</a>
             )}
           </section>
 

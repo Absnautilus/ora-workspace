@@ -4,8 +4,9 @@ import type { Grant, JoinMode, JoinPolicy, JoinRule, Right, Role } from '../auth
 import { Icon } from '../components/Icon';
 import { SpaceChip, SpaceMark } from '../components/Space';
 import { Modal, PersonName } from '../components/ui';
+import { InviteNotice } from '../components/Invites';
 import { accessTemplates, directory as dir } from '../data/fixtures';
-import { group, JOIN_MODE, KIND_LABEL, membershipIn, objectSection, person, RIGHT_LABEL, ROLE_LABEL, ruleText, spaceName, SPACE_LABEL, spaceKind, subgroupsOf } from '../data/selectors';
+import { relative, group, JOIN_MODE, KIND_LABEL, membershipIn, objectSection, person, RIGHT_LABEL, ROLE_LABEL, ruleText, spaceName, SPACE_LABEL, spaceKind, subgroupsOf } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -78,6 +79,8 @@ export function JoinStatus({ groupId }: { groupId: string }) {
           </div>
         </div>
       );
+    case 'invitato':
+      return <InviteNotice groupId={groupId} />;
     case 'invito':
       return (
         <div className="notice">
@@ -311,7 +314,37 @@ function Requests({ groupId }: { groupId: string }) {
           })}
         </ul>
       )}
+      <SentInvites groupId={groupId} />
     </section>
+  );
+}
+
+/** Inviti mandati da chi coordina: si vedono e si ritirano, non si duplicano. */
+function SentInvites({ groupId }: { groupId: string }) {
+  const app = useApp();
+  const sent = dir.memberships.filter((m) => m.scope.id === groupId && m.status === 'invitato' && m.invite);
+  return (
+    <>
+      <h3 className="h-small sub-h">Inviti in attesa di risposta <span className="count">{sent.length}</span></h3>
+      {sent.length === 0 ? <p className="muted">Nessun invito aperto. Per invitare qualcuno usa <a href={href({ section: 'spazi', id: 'aiuto', tab: groupId })}>Trova chi può aiutare</a>.</p> : (
+        <ul className="task-list">
+          {sent.map((m) => {
+            const snap = { ...m };
+            return (
+              <li key={m.personId} className="task task-row">
+                <span className="task-title"><PersonName id={m.personId} /></span>
+                <span className="task-meta">Invitato/a da {person(m.invite!.by).name} · {relative(m.invite!.at)}{m.invite!.note ? ` · «${m.invite!.note}»` : ''}</span>
+                <span className="row-actions">
+                  <button className="btn btn-secondary btn-small" onClick={() => { app.withdrawInvite(groupId, m.personId); app.notify(`Invito a ${person(m.personId).name} ritirato.`, () => app.restoreMembership(snap)); }}>
+                    Ritira<span className="sr-only"> l’invito a {person(m.personId).name}</span>
+                  </button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }
 

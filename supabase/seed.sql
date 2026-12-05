@@ -124,3 +124,7 @@ insert into public.profiles (person_id, skills, availability) values
 insert into public.profiles (person_id, bio, skills, vis_bio, vis_skills) values
   ('00000000-0000-4000-8000-000000000009', 'Vorrei dare una mano con le locandine.', '{Grafica}', 'coordinatori', 'coordinatori');
 
+-- Invito aperto: Luca invita Giulia nel Gruppo Grafica.
+insert into public.memberships (person_id, scope_type, scope_id, role, status, invited_by, invited_at, invite_note) values
+  ('00000000-0000-4000-8000-000000000001', 'group', 'g-grafica', 'collaboratore', 'invitato', '00000000-0000-4000-8000-000000000004', '2026-12-04T08:40:00Z', 'Ci servono foto per la locandina dell’assemblea: ti va di darci una mano?');
+

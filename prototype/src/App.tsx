@@ -3,6 +3,8 @@ import { Icon } from './components/Icon';
 import { SearchDialog } from './components/SearchDialog';
 import { Avatar, Modal, ToastRegion } from './components/ui';
 import { inboxThreads, person } from './data/selectors';
+import { openInvites } from './auth/engine';
+import { directory } from './data/fixtures';
 import { PERSONAS, useApp, type DemoState, type PersonaId } from './state/app';
 import { href, useRoute, type Section } from './state/router';
 import { Agenda } from './views/Agenda';
@@ -30,7 +32,7 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const first = useRef(true);
-  const inboxCount = inboxThreads(app.persona, app.objects).filter((t) => !app.done.has(t.objectId)).length;
+  const inboxCount = inboxThreads(app.persona, app.objects).filter((t) => !app.done.has(t.objectId)).length + openInvites(directory, app.persona).length;
 
   // Cambio pagina: titolo del documento e focus sul titolo della nuova vista (annunciato dai lettori di schermo).
   useEffect(() => {

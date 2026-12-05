@@ -140,11 +140,23 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await page.keyboard.press('Space');
   await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent === '1 persona'));
   ok(true, `${tag} trova aiuto: Spazio seleziona la competenza e il conteggio è annunciato`);
-  const inv = page.getByRole('button', { name: /^Invita in Gruppo Grafica/ });
-  await inv.focus();
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.toast, [role=status]')?.textContent?.includes('Entrerà solo se accetta') || [...document.querySelectorAll('[role=status]')].some((s) => s.textContent?.includes('Entrerà solo se accetta')));
-  ok(await page.getByText('Invito inviato').count() > 0, `${tag} trova aiuto: Invio invia l’invito, che resta da accettare`);
+  await page.getByRole('button', { name: /^Ritira l’invito/ }).press('Enter');
+  const inv = page.getByRole('button', { name: /^Invita Giulia/ });
+  await inv.waitFor();
+  await inv.press('Enter');
+  await page.waitForSelector('dialog[open]');
+  ok(await page.evaluate(() => document.activeElement?.tagName) === 'TEXTAREA', `${tag} invito: il focus parte dal messaggio`);
+  await page.getByRole('button', { name: 'Invia l’invito' }).press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent?.includes('entrerà solo se accetta')));
+  ok(await page.getByText(/Invitato\/a in Gruppo Grafica/).count() > 0, `${tag} invito: inviato e mostrato come «in attesa»`);
+
+  // Chi è invitato: accetta dall'Inbox con la tastiera
+  await page.goto(`${BASE}?persona=p-giulia#/inbox`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByRole('button', { name: /^Accetta l’invito in Gruppo Grafica/ }).press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some((s) => s.textContent?.includes('Ora fai parte di Gruppo Grafica')));
+  ok(await page.getByRole('button', { name: /^Accetta l’invito/ }).count() === 0, `${tag} invito: accettato dall’Inbox, la riga sparisce`);
 
   // Profilo: errore annunciato, il riepilogo riceve il focus e porta al campo
   await page.goto(`${BASE}?persona=p-giulia#/profilo`);

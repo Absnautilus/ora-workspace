@@ -5,6 +5,9 @@ import { Avatar, EmptyState, PageHeader, StateView } from '../components/ui';
 import { PriorityBadge, SpaceChip } from '../components/Space';
 import { inboxThreads, INBOX_LABEL, KIND_LABEL, myTasks, person, PRIORITY_HELP, PRIORITY_ORDER, relative, threadPriority, type Thread } from '../data/selectors';
 import { useApp } from '../state/app';
+import { openInvites } from '../auth/engine';
+import { directory } from '../data/fixtures';
+import { InviteRow } from '../components/Invites';
 import { href } from '../state/router';
 
 type Filter = 'da_gestire' | 'tutto' | 'fatto';
@@ -18,9 +21,11 @@ export function Inbox({ id }: { id?: string }) {
   const app = useApp();
   const [filter, setFilter] = useState<Filter>('da_gestire');
   const threads = inboxThreads(app.persona, app.objects);
+  // Gli inviti non sono contenuti: restano finché si risponde, poi spariscono (niente «Fatto»).
+  const invites = openInvites(directory, app.persona);
   const counts = {
-    da_gestire: threads.filter((t) => !app.done.has(t.objectId)).length,
-    tutto: threads.length,
+    da_gestire: threads.filter((t) => !app.done.has(t.objectId)).length + invites.length,
+    tutto: threads.length + invites.length,
     fatto: threads.filter((t) => app.done.has(t.objectId)).length,
   };
   const dueToday = new Set(myTasks(app.persona, app.objects).filter((t) => t.due <= '2026-12-04' && app.taskStatus(t.objectId) !== 'fatto').map((t) => t.objectId));
@@ -40,7 +45,7 @@ export function Inbox({ id }: { id?: string }) {
         </div>
         <StateView
           label="l’Inbox"
-          isEmpty={list.length === 0}
+          isEmpty={list.length === 0 && (filter === 'fatto' || invites.length === 0)}
           empty={
             filter === 'fatto' ? (
               <EmptyState title="Nessun elemento segnato come fatto" />
@@ -56,15 +61,17 @@ export function Inbox({ id }: { id?: string }) {
           ) : (
             PRIORITY_ORDER.map((p) => {
               const items = list.filter((t) => prio(t) === p);
-              if (items.length === 0) return null;
+              const inv = p === 'da_fare' ? invites : [];
+              if (items.length === 0 && inv.length === 0) return null;
               return (
                 <section key={p} className={`prio-group prio-group-${p}`} aria-labelledby={`pg-${p}`}>
                   <h2 id={`pg-${p}`} className="prio-group-h">
                     <PriorityBadge p={p} />
-                    <span className="count">{items.length}</span>
+                    <span className="count">{items.length + inv.length}</span>
                     <span className="hint">{PRIORITY_HELP[p]}</span>
                   </h2>
-                  <ThreadList list={items} current={id} />
+                  {inv.length > 0 && <ul className="thread-list">{inv.map((m) => <InviteRow key={m.scope.id} m={m} />)}</ul>}
+                  {items.length > 0 && <ThreadList list={items} current={id} />}
                 </section>
               );
             })

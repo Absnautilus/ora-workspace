@@ -41,7 +41,10 @@ select pg_temp.ok(not authz.can(:'anna', 'at-locandina', 'lettura'), 'la coordin
 select pg_temp.ok((select derived_source from authz.effective_memberships(:'sara') where scope_id = 'g-grafica') = 'g-grafica-naz', 'regola automatica: Sara è nel Gruppo Grafica tramite la rete nazionale');
 select pg_temp.ok(authz.can(:'sara', 'at-locandina', 'modifica'), '… e lavora sulla locandina');
 select pg_temp.ok(not authz.can(:'marco', 'at-social', 'lettura'), 'il gruppo genitore non vede il lavoro del sottogruppo');
-select pg_temp.ok(authz.join_option(:'giulia', 'g-grafica')->>'kind' = 'richiedi', 'ruolo minimo: Giulia (iscritta) deve chiedere');
+begin;
+delete from public.memberships where person_id = :'giulia' and status = 'invitato';
+select pg_temp.ok(authz.join_option(:'giulia', 'g-grafica')->>'kind' = 'richiedi', 'ruolo minimo: Giulia (iscritta), senza invito, deve chiedere');
+rollback;
 select pg_temp.ok(authz.join_option(:'marco', 'g-grafica-social')->>'kind' = 'entra', 'sottogruppo: chi è nel genitore entra con un tocco');
 select pg_temp.ok(authz.join_option(:'giulia', 'g-grafica-social')->>'kind' = 'invito', 'sottogruppo: gli altri solo su invito');
 select pg_temp.ok(authz.join_option(:'sara', 'g-ambiente')->>'kind' = 'sospeso', 'la sospensione prevale sulla regola di ingresso diretto');
@@ -60,6 +63,7 @@ rollback;
 
 begin;
 update public.memberships set role = 'volontario' where person_id = :'giulia' and scope_id = 'circ-navigli';
+delete from public.memberships where person_id = :'giulia' and status = 'invitato';
 select pg_temp.ok(authz.join_option(:'giulia', 'g-grafica')->>'source_id' = 'circ-navigli', 'diventata volontaria, Giulia entra con un tocco');
 rollback;
 
@@ -74,10 +78,11 @@ select pg_temp.ok((select count(*) from public.objects where id = 'at-locandina'
 select pg_temp.ok((select count(*) from public.memberships where person_id = :'davide') = 0, 'RLS: non si vedono le membership altrui');
 select pg_temp.fails($$update public.groups set host_org_id = 'naz' where id = 'g-grafica'$$, 'nessuno cambia lo spazio ospitante di un gruppo');
 
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000007', false);
+select pg_temp.fails($$select public.join_group('g-grafica')$$, 'Elena (altro circolo) non può entrare direttamente nel Gruppo Grafica');
+select pg_temp.ok(public.request_join('g-grafica')->>'kind' = 'in_attesa', 'Elena chiede di entrare: richiesta in attesa');
+select pg_temp.ok(public.leave_group('g-grafica')->>'kind' = 'richiedi', 'Elena ritira la richiesta');
 select set_config('request.jwt.claim.sub', :'giulia', false);
-select pg_temp.fails($$select public.join_group('g-grafica')$$, 'Giulia non può entrare direttamente nel Gruppo Grafica');
-select pg_temp.ok(public.request_join('g-grafica')->>'kind' = 'in_attesa', 'Giulia chiede di entrare: richiesta in attesa');
-select pg_temp.ok(public.leave_group('g-grafica')->>'kind' = 'richiedi', 'Giulia ritira la richiesta');
 select pg_temp.fails($$insert into public.memberships values ('00000000-0000-4000-8000-000000000001', 'group', 'g-grafica', 'coordinatore', 'attiva')$$, 'nessuna auto-iscrizione scrivendo direttamente nella tabella');
 select pg_temp.fails($$insert into public.grants (object_id, subject_type, subject_id, access) values ('doc-kit', 'person', '00000000-0000-4000-8000-000000000001', 'gestione')$$, 'nessuna auto-concessione di diritti');
 
@@ -151,6 +156,24 @@ select set_config('request.jwt.claim.sub', :'sara', false);
 select pg_temp.ok(not exists (select 1 from public.find_helpers('{Fotografia}') where person_id = :'giulia'), 'nessuna ricerca dall’alto: la provincia non cerca nei circoli');
 select set_config('request.jwt.claim.sub', :'marco', false);
 select pg_temp.ok(not exists (select 1 from public.find_helpers('{Grafica}')), 'chi non coordina non trova nessuno');
+\echo '— Inviti'
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok((select count(*) from public.my_invites()) = 1 and not authz.can(:'giulia', 'at-locandina', 'lettura'), 'un invito aperto compare una volta e non concede nulla');
+select pg_temp.ok(public.my_join_option('g-grafica')->>'kind' = 'invitato' and (public.my_join_option('g-grafica')->>'by')::uuid = :'luca', 'my_join_option: «invitato», con chi ha invitato');
+select pg_temp.fails($$select public.request_join('g-grafica')$$, 'chi è invitato non crea anche una richiesta');
+select set_config('request.jwt.claim.sub', :'marco', false);
+select pg_temp.fails($$select public.invite_to_group('00000000-0000-4000-8000-000000000001', 'g-grafica')$$, 'solo chi coordina il gruppo invita');
+select set_config('request.jwt.claim.sub', :'luca', false);
+select pg_temp.ok(authz.can_invite(:'luca', :'giulia', 'g-grafica') = 'gia_invitato' and authz.can_invite(:'luca', :'irene', 'g-grafica') = 'ha_chiesto' and authz.can_invite(:'luca', :'marco', 'g-grafica') = 'gia_membro', 'niente doppioni: già invitato, ha chiesto, già membro');
+select pg_temp.ok((select count(*) from public.memberships where scope_id = 'g-grafica' and status = 'invitato') = 1, 'chi coordina vede gli inviti aperti del gruppo');
+select public.withdraw_invite(:'giulia', 'g-grafica');
+select public.invite_to_group(:'giulia', 'g-grafica', 'Di nuovo: ci dai una mano?');
+select pg_temp.ok((select invite_note from public.memberships where person_id = :'giulia' and scope_id = 'g-grafica') = 'Di nuovo: ci dai una mano?', 'ritira e rinvia con un messaggio');
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select public.respond_invite('g-grafica', true);
+select pg_temp.ok(authz.can(:'giulia', 'at-locandina', 'lettura') and (select count(*) from public.my_invites()) = 0, 'accettato: la persona entra e l’invito sparisce');
+select set_config('request.jwt.claim.sub', :'sara', false);
+select pg_temp.fails($$select public.respond_invite('g-grafica', true)$$, 'non si accetta un invito che non si è ricevuto');
 reset role;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);

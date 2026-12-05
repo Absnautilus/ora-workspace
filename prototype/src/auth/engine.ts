@@ -1,4 +1,4 @@
-import { RIGHTS, ROLES, type Directory, type EffectiveMembership, type Grant, type JoinRule, type Right, type Role, type SharedObject, type Subject } from './types';
+import { RIGHTS, ROLES, type Directory, type EffectiveMembership, type Grant, type JoinRule, type Membership, type Right, type Role, type SharedObject, type Subject } from './types';
 
 /** Qualsiasi cosa protetta da concessioni: oggetti di lavoro e collegamenti esterni. */
 export type Guarded = Pick<SharedObject, 'ownerId' | 'grants'>;
@@ -75,7 +75,8 @@ export function membershipsOf(dir: Directory, personId: string): EffectiveMember
   for (let pass = 0; pass < 3; pass++) {
     let added = false;
     for (const g of dir.groups) {
-      if (own.some((m) => m.scope.id === g.id) || active.some((m) => m.scope.id === g.id)) continue;
+      // Un invito non blocca la regola automatica: entrare per regola rende l'invito superfluo.
+      if (own.some((m) => m.scope.id === g.id && m.status !== 'invitato') || active.some((m) => m.scope.id === g.id)) continue;
       for (const r of g.policy.rules) {
         if (r.effect !== 'automatico') continue;
         const src = ruleMatches(dir, r, active);
@@ -102,6 +103,7 @@ export type JoinOption =
   | { kind: 'entra'; rule?: JoinRule; sourceId?: string }
   | { kind: 'richiedi' }
   | { kind: 'invito' }
+  | { kind: 'invitato'; by: string; at: string; note?: string; role: Role }
   | { kind: 'non_trovato' };
 
 /** Cosa può fare la persona per entrare in un gruppo. In produzione: funzione SQL, mai solo frontend. */
@@ -114,6 +116,7 @@ export function joinOption(dir: Directory, personId: string, groupId: string): J
   const active = membershipsOf(dir, personId);
   const mine = active.find((m) => m.scope.id === groupId);
   if (mine) return { kind: 'membro', membership: mine };
+  if (direct?.status === 'invitato' && direct.invite) return { kind: 'invitato', ...direct.invite, role: direct.role };
   for (const r of g.policy.rules) {
     if (r.effect !== 'diretto') continue;
     const src = ruleMatches(dir, r, active);
@@ -354,4 +357,32 @@ export function findHelpers(dir: Directory, profiles: Record<string, HelperProfi
     out.push({ personId: p.id, matched, availability, scopes: inScopes });
   }
   return out.sort((a, b) => b.matched.length - a.matched.length || a.personId.localeCompare(b.personId));
+}
+
+/* ---------- Inviti ---------- */
+
+export type InviteCheck = { ok: true } | { ok: false; reason: 'non_coordini' | 'gia_membro' | 'gia_invitato' | 'ha_chiesto' | 'sospeso' | 'non_visibile' | 'se_stesso' };
+
+/**
+ * Chi coordina DIRETTAMENTE un gruppo può invitare una persona che può già vedere (spazio in comune),
+ * che non ne fa parte e non ha altre pratiche aperte. Una richiesta in attesa si accetta, non si invita:
+ * così non nascono due notifiche per la stessa cosa.
+ */
+export function canInvite(dir: Directory, inviterId: string, personId: string, groupId: string): InviteCheck {
+  if (inviterId === personId) return { ok: false, reason: 'se_stesso' };
+  const coord = dir.memberships.some((m) => m.personId === inviterId && m.scope.id === groupId && m.status === 'attiva' && m.role === 'coordinatore');
+  if (!coord) return { ok: false, reason: 'non_coordini' };
+  const direct = dir.memberships.find((m) => m.personId === personId && m.scope.id === groupId);
+  if (direct?.status === 'invitato') return { ok: false, reason: 'gia_invitato' };
+  if (direct?.status === 'in_attesa') return { ok: false, reason: 'ha_chiesto' };
+  if (direct?.status === 'sospesa') return { ok: false, reason: 'sospeso' };
+  if (membershipsOf(dir, personId).some((m) => m.scope.id === groupId)) return { ok: false, reason: 'gia_membro' };
+  if (!canSeeProfile(dir, inviterId, personId)) return { ok: false, reason: 'non_visibile' };
+  return { ok: true };
+}
+
+/** Inviti ricevuti e ancora aperti: compaiono nell'Inbox una volta sola, finché la persona non risponde. */
+export function openInvites(dir: Directory, personId: string): Membership[] {
+  return dir.memberships.filter((m) => m.personId === personId && m.status === 'invitato' && !!m.invite
+    && !membershipsOf(dir, personId).some((x) => x.scope.id === m.scope.id));
 }

@@ -60,6 +60,9 @@ export const directory: Directory = {
   ],
   memberships: [
     { personId: 'p-giulia', scope: { type: 'org', id: 'circ-navigli' }, role: 'iscritto', status: 'attiva' },
+    // Invito aperto: Luca, che coordina il Gruppo Grafica, ha invitato Giulia (fotografa). Non concede nulla finché non accetta.
+    { personId: 'p-giulia', scope: { type: 'group', id: 'g-grafica' }, role: 'collaboratore', status: 'invitato',
+      invite: { by: 'p-luca', at: '2026-12-04T08:40', note: 'Ci servono foto per la locandina dell’assemblea: ti va di darci una mano?' } },
 
     { personId: 'p-marco', scope: { type: 'org', id: 'circ-navigli' }, role: 'volontario', status: 'attiva' },
     { personId: 'p-marco', scope: { type: 'group', id: 'g-ambiente' }, role: 'collaboratore', status: 'attiva' },

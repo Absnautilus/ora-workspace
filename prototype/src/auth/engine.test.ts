@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, canSeeProfile, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
+import { audience, can, canInvite, canSeeProfile, openInvites, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
 import { directory as dir, inbox, links, objectMap, profiles } from '../data/fixtures';
 import { parseLink } from '../data/selectors';
 import type { SharedObject } from './types';
@@ -115,9 +115,11 @@ describe('modalità di ingresso e regole', () => {
     expect(can(d, 'p-sara', obj('at-locandina'), 'lettura')).toBe(false);
   });
   it('l’ingresso diretto dipende dal ruolo nello spazio di provenienza', () => {
-    // Giulia è solo iscritta al circolo: deve chiedere. Un volontario entra con un tocco.
-    expect(joinOption(dir, 'p-giulia', 'g-grafica').kind).toBe('richiedi');
+    // Giulia è solo iscritta al circolo: senza l'invito di Luca dovrebbe chiedere. Un volontario entra con un tocco.
+    expect(joinOption(dir, 'p-giulia', 'g-grafica').kind).toBe('invitato');
     const d = clone();
+    d.memberships = d.memberships.filter((m) => !(m.personId === 'p-giulia' && m.status === 'invitato'));
+    expect(joinOption(d, 'p-giulia', 'g-grafica').kind).toBe('richiedi');
     d.memberships.find((m) => m.personId === 'p-giulia' && m.scope.id === 'circ-navigli')!.role = 'volontario';
     expect(joinOption(d, 'p-giulia', 'g-grafica')).toMatchObject({ kind: 'entra', sourceId: 'circ-navigli' });
   });
@@ -215,5 +217,39 @@ describe('trova chi può aiutare', () => {
   });
   it('la disponibilità filtra solo se visibile', () => {
     expect(ids(findHelpers(dir, profs, 'p-luca', { skills: ['Grafica'], availability: ['Weekend'] }))).toEqual(['p-marco']);
+  });
+});
+
+describe('inviti', () => {
+  const clone = () => structuredClone(dir);
+  it('un invito aperto non concede nulla finché non è accettato', () => {
+    expect(openInvites(dir, 'p-giulia').map((m) => m.scope.id)).toEqual(['g-grafica']);
+    expect(membershipsOf(dir, 'p-giulia').some((m) => m.scope.id === 'g-grafica')).toBe(false);
+    expect(can(dir, 'p-giulia', objectMap.get('at-locandina')!, 'lettura')).toBe(false);
+  });
+  it('accettato, vale come una membership attiva', () => {
+    const d = clone();
+    d.memberships.find((m) => m.personId === 'p-giulia' && m.status === 'invitato')!.status = 'attiva';
+    expect(can(d, 'p-giulia', objectMap.get('at-locandina')!, 'lettura')).toBe(true);
+    expect(openInvites(d, 'p-giulia')).toHaveLength(0);
+  });
+  it('solo chi coordina direttamente il gruppo può invitare', () => {
+    expect(canInvite(dir, 'p-marco', 'p-giulia', 'g-grafica')).toEqual({ ok: false, reason: 'non_coordini' });
+    expect(canInvite(dir, 'p-anna', 'p-giulia', 'g-grafica').ok).toBe(false); // coordina la regione, non il gruppo
+  });
+  it('niente doppioni: già invitato, già membro, o ha già chiesto', () => {
+    expect(canInvite(dir, 'p-luca', 'p-giulia', 'g-grafica')).toEqual({ ok: false, reason: 'gia_invitato' });
+    expect(canInvite(dir, 'p-luca', 'p-marco', 'g-grafica')).toEqual({ ok: false, reason: 'gia_membro' });
+    expect(canInvite(dir, 'p-luca', 'p-irene', 'g-grafica')).toEqual({ ok: false, reason: 'ha_chiesto' });
+  });
+  it('si invita solo chi si può già vedere', () => {
+    const d = clone();
+    expect(canInvite(d, 'p-davide', 'p-elena', 'g-grafica-social')).toEqual({ ok: false, reason: 'non_visibile' });
+  });
+  it('se nel frattempo entra per regola, l’invito si chiude da solo', () => {
+    const d = clone();
+    d.memberships.push({ personId: 'p-giulia', scope: { type: 'group', id: 'g-grafica-naz' }, role: 'collaboratore', status: 'attiva' });
+    expect(membershipsOf(d, 'p-giulia').some((m) => m.scope.id === 'g-grafica' && m.derived)).toBe(true);
+    expect(openInvites(d, 'p-giulia')).toHaveLength(0);
   });
 });

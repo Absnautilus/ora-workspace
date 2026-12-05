@@ -190,6 +190,14 @@ Serve a chi coordina quando deve trovare, per esempio, qualcuno che sappia fare 
 - **Stati:** se non hai scelto nulla, si spiega perché la ricerca parte da una competenza. Se non c'è nessun risultato compaiono suggerimenti concreti: togli la disponibilità, cerca in tutti i tuoi spazi, chiedi nella discussione. Chi non coordina vede una spiegazione e un'alternativa.
 - **Su mobile** i filtri «Dove e quando» stanno in un riquadro apribile, così i risultati arrivano prima.
 
+**Inviti (B-26).** Dalla ricerca si invita con un messaggio facoltativo, precompilato a partire dalla competenza cercata. L'invito:
+- compare **una volta** nell'Inbox (priorità «Importante»), in *Oggi* e nella pagina del gruppo, sempre con Accetta e Rifiuta e con Annulla;
+- non concede nulla finché non è accettato;
+- non si duplica: se la persona ha già chiesto di entrare si risponde alla richiesta, non si invita;
+- si chiude da solo se la persona entra per regola.
+
+Chi coordina vede gli inviti aperti in *Gestione* e può ritirarli. Chi rifiuta non viene segnalato: l'invito risulta semplicemente non più aperto.
+
 Alternativa scartata: una ricerca per competenza su tutta la rete. Sarebbe comoda, ma trasformerebbe i profili in un archivio interrogabile da chiunque abbia un ruolo, contro il principio di minimizzazione.
 
 ## Modelli di interazione standard (per ridurre il carico cognitivo)

@@ -54,6 +54,12 @@ interface AppState {
   addLinkGrant: (id: string, g: Grant) => void;
   profiles: Record<string, Profile>;
   saveProfile: (p: Profile) => void;
+  /** Inviti ai gruppi: una riga di membership con stato «invitato», che non concede nulla finché non è accettata. */
+  invite: (groupId: string, personId: string, note?: string) => void;
+  withdrawInvite: (groupId: string, personId: string) => void;
+  respondInvite: (groupId: string, accept: boolean) => void;
+  /** Ripristina esattamente una riga (per Annulla). */
+  restoreMembership: (m: import('../auth/types').Membership) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -198,6 +204,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
           person.initials = p.displayName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
         }
         setOnboarding((x) => ({ ...x, profilo: true }));
+        bump();
+      },
+      invite: (groupId, personId, note) => {
+        const ms = directory.memberships;
+        if (ms.some((m) => m.personId === personId && m.scope.id === groupId)) return;
+        ms.push({ personId, scope: { type: 'group', id: groupId }, role: 'collaboratore', status: 'invitato',
+          invite: { by: persona, at: new Date().toISOString(), note: note?.trim() || undefined } });
+        bump();
+      },
+      withdrawInvite: (groupId, personId) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId && m.status === 'invitato');
+        if (i >= 0) { ms.splice(i, 1); bump(); }
+      },
+      respondInvite: (groupId, accept) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((m) => m.personId === persona && m.scope.id === groupId && m.status === 'invitato');
+        if (i < 0) return;
+        if (accept) ms[i] = { ...ms[i], status: 'attiva' }; else ms.splice(i, 1);
+        bump();
+      },
+      restoreMembership: (m) => {
+        const ms = directory.memberships;
+        const i = ms.findIndex((x) => x.personId === m.personId && x.scope.id === m.scope.id);
+        if (i >= 0) ms.splice(i, 1);
+        ms.push(m);
         bump();
       },
     };

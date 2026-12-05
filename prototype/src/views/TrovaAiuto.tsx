@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
-import { coordinatedScopes, findHelpers, membershipsOf, profileFieldVisible } from '../auth/engine';
+import { canInvite, coordinatedScopes, findHelpers, membershipsOf, profileFieldVisible } from '../auth/engine';
 import { Icon } from '../components/Icon';
 import { SpaceChip } from '../components/Space';
-import { EmptyState, PageHeader, PersonName, StateView } from '../components/ui';
+import { EmptyState, Modal, PageHeader, PersonName, StateView } from '../components/ui';
 import { directory as dir } from '../data/fixtures';
 import { group, person, spaceName } from '../data/selectors';
 import { useApp } from '../state/app';
@@ -21,7 +21,7 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
   const [avail, setAvail] = useState<string[]>([]);
   const [scopeId, setScopeId] = useState<string>(scope && mine.includes(scope) ? scope : '');
   const [wide] = useState(() => window.matchMedia?.('(min-width: 760px)').matches ?? true);
-  const [invited, setInvited] = useState<Record<string, string>>({});
+  const [inviting, setInviting] = useState<{ personId: string; matched: string[] } | null>(null);
   const toggle = (list: string[], set: (x: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const back = { href: scope ? href({ section: 'spazi', id: scope }) : href({ section: 'spazi' }), label: scope ? spaceName(scope) : 'Spazi' };
@@ -39,11 +39,7 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
   const results = findHelpers(dir, app.profiles, app.persona, { skills, availability: avail, scopeId: scopeId || undefined });
   // Gruppi che coordino: posso invitare chi non ne fa già parte. L'invito non aggiunge nessuno: decide la persona.
   const myGroups = mine.filter((s) => group(s));
-  const inviteTarget = (personId: string) => {
-    const theirs = new Set(membershipsOf(dir, personId).map((m) => m.scope.id));
-    const pending = dir.memberships.some((m) => m.personId === personId && m.status === 'in_attesa' && myGroups.includes(m.scope.id));
-    return pending ? undefined : myGroups.find((g) => !theirs.has(g));
-  };
+  const rowOf = (personId: string, status: string) => dir.memberships.find((m) => m.personId === personId && m.status === status && myGroups.includes(m.scope.id));
 
   return (
     <>
@@ -106,8 +102,9 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
                 {results.map((h) => {
                   const p = app.profiles[h.personId]!;
                   const phone = p.phone && profileFieldVisible(dir, app.persona, h.personId, p.visibility.phone) ? p.phone : undefined;
-                  const target = inviteTarget(h.personId);
-                  const done = invited[h.personId];
+                  const targets = myGroups.filter((g) => canInvite(dir, app.persona, h.personId, g).ok);
+                  const invitedRow = rowOf(h.personId, 'invitato');
+                  const askedRow = rowOf(h.personId, 'in_attesa');
                   const ms = membershipsOf(dir, h.personId);
                   return (
                     <li key={h.personId} className="helper-card">
@@ -132,14 +129,20 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => app.notify(`Prototipo: si aprirebbe una conversazione con ${person(h.personId).name}.`)}>
                           <Icon name="send" size={16} /> Scrivi<span className="sr-only"> a {person(h.personId).name}</span>
                         </button>
-                        {done ? (
-                          <p className="success-line"><Icon name="check" size={16} /> Invito inviato</p>
-                        ) : target && (
-                          <button type="button" className="btn btn-primary btn-small" onClick={() => {
-                            setInvited((x) => ({ ...x, [h.personId]: target }));
-                            app.notify(`Invito a ${spaceName(target)} inviato a ${person(h.personId).name}. Entrerà solo se accetta.`, () => setInvited((x) => { const n = { ...x }; delete n[h.personId]; return n; }));
-                          }}>
-                            <Icon name="invite" size={16} /> Invita in {spaceName(target)}<span className="sr-only">: {person(h.personId).name}</span>
+                        {invitedRow ? (
+                          <>
+                            <p className="state-line"><Icon name="clock" size={16} /> Invitato/a in {spaceName(invitedRow.scope.id)}</p>
+                            <button type="button" className="btn btn-ghost btn-small" onClick={() => {
+                              const snap = { ...invitedRow };
+                              app.withdrawInvite(invitedRow.scope.id, h.personId);
+                              app.notify(`Invito a ${person(h.personId).name} ritirato.`, () => app.restoreMembership(snap));
+                            }}>Ritira l’invito<span className="sr-only"> a {person(h.personId).name}</span></button>
+                          </>
+                        ) : askedRow ? (
+                          <a className="btn btn-secondary btn-small" href={href({ section: 'spazi', id: askedRow.scope.id, tab: 'gestione' })}>Ha chiesto di entrare: rispondi</a>
+                        ) : targets.length > 0 && (
+                          <button type="button" className="btn btn-primary btn-small" onClick={() => setInviting({ personId: h.personId, matched: h.matched })}>
+                            <Icon name="invite" size={16} /> Invita<span className="sr-only"> {person(h.personId).name}</span>{targets.length === 1 && <> in {spaceName(targets[0])}</>}
                           </button>
                         )}
                       </div>
@@ -148,10 +151,49 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
                 })}
               </ul>
             )}
+            {inviting && <InviteDialog personId={inviting.personId} matched={inviting.matched} groups={myGroups.filter((g) => canInvite(dir, app.persona, inviting.personId, g).ok)} onClose={() => setInviting(null)} />}
             <p className="privacy-note"><Icon name="lock" size={16} /> Compaiono solo le persone attive negli spazi che coordini e che mostrano le competenze a chi coordina. Gli spazi sotto quelli che coordini non sono inclusi. La ricerca non viene salvata né esportata.</p>
           </section>
         </div>
       </StateView>
     </>
+  );
+}
+
+/** Invito con messaggio facoltativo: aiuta la persona a decidere. Non aggiunge nessuno finché non accetta. */
+function InviteDialog({ personId, matched, groups, onClose }: { personId: string; matched: string[]; groups: string[]; onClose: () => void }) {
+  const app = useApp();
+  const uid = useId();
+  const [groupId, setGroupId] = useState(groups[0]);
+  const [note, setNote] = useState(`Ci serve una mano con ${matched.join(' e ').toLowerCase()}: ti va di unirti?`);
+  const name = person(personId).name;
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    app.invite(groupId, personId, note);
+    app.notify(`Invito a ${spaceName(groupId)} inviato a ${name}. Lo trova nell’Inbox; entrerà solo se accetta.`, () => app.withdrawInvite(groupId, personId));
+    onClose();
+  };
+  return (
+    <Modal open onClose={onClose} title={`Invita ${name}`}
+      footer={<>
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Annulla</button>
+        <button type="submit" form={`${uid}-f`} className="btn btn-primary"><Icon name="send" size={16} /> Invia l’invito</button>
+      </>}>
+      <form id={`${uid}-f`} onSubmit={send}>
+        {groups.length > 1 ? (
+          <fieldset className="radio-list">
+            <legend>In quale gruppo</legend>
+            {groups.map((g) => (
+              <label key={g} className="radio"><input type="radio" name={`${uid}-g`} checked={groupId === g} onChange={() => setGroupId(g)} /><span>{spaceName(g)}</span></label>
+            ))}
+          </fieldset>
+        ) : <p>In <SpaceChip id={groupId} /> come collaboratore/trice.</p>}
+        <div className="field">
+          <label htmlFor={`${uid}-n`}>Messaggio <span className="optional">facoltativo</span></label>
+          <textarea id={`${uid}-n`} rows={3} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} data-autofocus aria-describedby={`${uid}-h`} />
+          <p id={`${uid}-h`} className="hint">Lo legge solo {name}, insieme all’invito nell’Inbox.</p>
+        </div>
+      </form>
+    </Modal>
   );
 }

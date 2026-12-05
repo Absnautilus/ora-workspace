@@ -54,7 +54,8 @@ export interface Group {
   policy: JoinPolicy;
 }
 
-export type MembershipStatus = 'attiva' | 'in_attesa' | 'sospesa';
+/** in_attesa = la persona ha chiesto; invitato = chi coordina ha invitato. Nessuno dei due concede nulla. */
+export type MembershipStatus = 'attiva' | 'in_attesa' | 'sospesa' | 'invitato';
 
 export interface Membership {
   personId: string;
@@ -62,6 +63,8 @@ export interface Membership {
   scope: { type: 'org' | 'group'; id: string };
   role: Role;
   status: MembershipStatus;
+  /** Solo per gli inviti: chi ha invitato, quando e con quale messaggio. */
+  invite?: { by: string; at: string; note?: string };
 }
 
 /** Membership effettiva: diretta, oppure derivata da una regola automatica. */

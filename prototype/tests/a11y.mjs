@@ -97,6 +97,13 @@ for (const vp of viewports) {
   await page.locator('dialog').getByRole('button', { name: 'Aggiungi', exact: true }).click();
   await check(page, `${vp.name} dialogo collegamento con errore`);
   await page.keyboard.press('Escape');
+  // Inbox di chi è invitato e pagina del gruppo con l'invito
+  await page.goto(`${BASE}?persona=p-giulia#/inbox`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await check(page, `${vp.name} inbox con invito`);
+  await page.goto(`${BASE}?persona=p-giulia#/spazi/g-grafica`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await check(page, `${vp.name} gruppo con invito`);
   // Profilo: modifiche non salvate ed errori di convalida
   await page.goto(`${BASE}?persona=p-giulia#/profilo`);
   await page.waitForSelector('main h1 >> visible=true');
@@ -108,8 +115,11 @@ for (const vp of viewports) {
   await page.goto(`${BASE}?persona=p-luca#/spazi/aiuto`);
   await page.waitForSelector('main h1 >> visible=true');
   await page.getByLabel('Fotografia', { exact: true }).check();
-  await page.getByRole('button', { name: /^Invita in Gruppo Grafica/ }).click();
-  await check(page, `${vp.name} trova aiuto con invito`);
+  await check(page, `${vp.name} trova aiuto con invito in attesa`);
+  await page.getByRole('button', { name: /^Ritira l’invito/ }).click();
+  await page.getByRole('button', { name: /^Invita Giulia/ }).click();
+  await check(page, `${vp.name} dialogo invito`);
+  await page.getByRole('button', { name: 'Invia l’invito' }).click();
   await page.getByLabel('Informatica', { exact: true }).check();
   await page.getByLabel('Fotografia', { exact: true }).uncheck();
   await check(page, `${vp.name} trova aiuto senza risultati`);
