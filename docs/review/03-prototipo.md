@@ -16,10 +16,10 @@ Pulsante **Demo** in alto a destra: cambia persona e forza gli stati (caricament
 
 | Persona | Ruolo | Cosa provare |
 |---|---|---|
-| **Giulia Ferri** (`p-giulia`) | Nuova iscritta, Circolo Navigli | *Oggi*: primi passi (guida, preferenze di notifica, risposta al primo evento). *Lavoro*: stato vuoto che spiega come arrivano le attività. *Preferiti*: stato vuoto istruttivo. |
+| **Giulia Ferri** (`p-giulia`) | Nuova iscritta, Circolo Navigli | *Profilo* (avatar in alto a destra): solo il nome è obbligatorio, visibilità campo per campo, anteprima «come ti vedono», errori di convalida con riepilogo, barra «modifiche non salvate». *Oggi*: primi passi (guida, preferenze di notifica, risposta al primo evento). *Lavoro*: stato vuoto che spiega come arrivano le attività. *Preferiti*: stato vuoto istruttivo. |
 | **Marco Bellini** (`p-marco`) | Volontario del circolo, Gruppo Ambiente, Progetto Scuole | *Inbox*: due notifiche sulla stessa pulizia del parco, da due spazi, in **una sola riga**. *Agenda*: filtri per spazio. *Lavoro*: cambio di stato con Annulla. Vede il «Direttivo» perché invitato personalmente. |
 | **Sara Conti** (`p-sara`) | Coordinatrice provinciale, Rete Grafica nazionale | *Oggi*: centro operativo. *Inbox → Richiesta sala*: **Approva**. **Condividi**: aggiungi «ORA! Lombardia», attiva i discendenti, imposta «Modifica» e guarda la verifica dei conflitti; «Controlla l'accesso» di una persona. *Spazi › Milano Provincia › Gestione*: richieste di iscrizione e analytics aggregate con soppressione sotto 5. *Spazi › Gruppo Grafica*: ne fa parte **automaticamente** perché è nella Rete Grafica nazionale. |
-| **Luca Moretti** (`p-luca`) | Coordinatore del Circolo Navigli e del suo Gruppo Grafica | *Spazi › Gruppo Grafica › Gestione*: modalità di ingresso, **regole** (con stima delle persone e avviso se troppe entrano in automatico), richiesta di Irene da accettare, risorse collegate con «Scollega», **modello di accesso** con anteprima, **sottogruppi** (creazione con errore di validazione). |
+| **Luca Moretti** (`p-luca`) | Coordinatore del Circolo Navigli e del suo Gruppo Grafica | *Spazi › Circolo Navigli*: **collegamenti** divisi in strumenti di lavoro e canali pubblici; aggiungi un link (servizio riconosciuto, avviso sui permessi esterni, rifiuto di `javascript:` e dei duplicati); copia, rimuovi e annulla. Apri il profilo di **Irene** dalla sua richiesta: lo vede perché coordina il gruppo in cui lei chiede di entrare. *Spazi › Gruppo Grafica › Gestione*: modalità di ingresso, **regole** (con stima delle persone e avviso se troppe entrano in automatico), richiesta di Irene da accettare, risorse collegate con «Scollega», **modello di accesso** con anteprima, **sottogruppi** (creazione con errore di validazione). |
 
 ## Regole di autorizzazione dimostrate
 
@@ -28,9 +28,11 @@ Pulsante **Demo** in alto a destra: cambia persona e forza gli stati (caricament
 - **Discendenti facoltativi:** Giulia vede la «Formazione» (condivisa con la provincia *e sotto-livelli*), non il «Coordinamento provinciale» (condiviso solo con la provincia).
 - **Revoca dinamica:** Sara ha una membership *sospesa* nel Gruppo Ambiente, quindi la notifica sul budget del gruppo non compare in Inbox.
 - **Ingresso nei gruppi:** Giulia (solo iscritta al circolo) deve *chiedere* di entrare nel Gruppo Grafica; Marco entra **con un tocco** nel sottogruppo «Grafica · Social» perché è nel gruppo genitore; Sara è dentro **automaticamente** tramite la rete nazionale. Nessuno vede il lavoro del sottogruppo solo perché è nel gruppo genitore.
+- **Profili:** Sara coordina la provincia ma **non** vede il profilo di Giulia (nemmeno il nome); Marco e Giulia, nello stesso circolo, vedono le rispettive presentazioni; il telefono di Marco è visibile solo a chi coordina i suoi spazi.
+- **Collegamenti:** la «Stanza del direttivo» è visibile solo a Luca; il file Figma della grafica è **un solo oggetto** visibile in due spazi (gruppo e sottogruppo); la cartella del circolo non arriva a Davide, che è nel gruppo ma non nel circolo.
 - **Additività:** Sara ha «modifica» sul report tramite concessione personale, anche se il gruppo ha solo «commento».
 
-Test unitari del motore: `npm test` (13 test).
+Test unitari del motore: `npm test` (33 test).
 
 ## Stati coperti
 

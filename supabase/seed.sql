@@ -104,3 +104,20 @@ insert into public.access_template_items (template_id, object_id, access) values
   ('tpl-comunicazione', 'doc-sala', 'lettura'),
   ('tpl-comunicazione', 'ds-benvenuto', 'lettura'),
   ('tpl-eventi', 'ev-assemblea', 'commento');
+
+-- Collegamenti (indirizzi inventati) e profili sintetici.
+insert into public.objects (id, kind, title, owner_id, home_scope_type, home_scope_id, url, link_service, note) values
+  ('ln-drive-navigli', 'collegamento', 'Cartella condivisa del circolo', '00000000-0000-4000-8000-000000000004', 'org', 'circ-navigli', 'https://drive.google.com/drive/folders/esempio-circolo-navigli', 'archivio', 'Verbali, volantini e foto degli eventi.'),
+  ('ln-meet-navigli', 'collegamento', 'Stanza del direttivo', '00000000-0000-4000-8000-000000000004', 'org', 'circ-navigli', 'https://meet.jit.si/esempio-direttivo-navigli', 'riunione', null),
+  ('ln-figma-grafica', 'collegamento', 'File di lavoro della grafica', '00000000-0000-4000-8000-000000000006', 'group', 'g-grafica', 'https://www.figma.com/file/esempio-grafica-navigli', 'archivio', null);
+insert into public.grants (object_id, subject_type, subject_id, include_descendants, access) values
+  ('ln-drive-navigli', 'org', 'circ-navigli', false, 'lettura'),
+  ('ln-figma-grafica', 'group', 'g-grafica', false, 'lettura'),
+  ('ln-figma-grafica', 'group', 'g-grafica-social', false, 'lettura');
+
+insert into public.profiles (person_id, pronouns, bio, skills, availability, phone, contact_pref, links, vis_phone, vis_links) values
+  ('00000000-0000-4000-8000-000000000002', 'lui', 'Volontario da due anni.', '{Grafica,Logistica}', '{Weekend}', '+39 000 000 0001', 'ora', '[{"url":"https://www.example.org/portfolio-marco","label":"Portfolio"}]', 'coordinatori', 'spazi'),
+  ('00000000-0000-4000-8000-000000000006', null, 'Grafico, curo i social del gruppo.', '{Grafica,Video}', '{}', null, 'ora', '[{"url":"https://www.example.org/davide-lavori","label":"Lavori"}]', 'coordinatori', 'solo_io');
+insert into public.profiles (person_id, bio, skills, vis_bio, vis_skills) values
+  ('00000000-0000-4000-8000-000000000009', 'Vorrei dare una mano con le locandine.', '{Grafica}', 'coordinatori', 'coordinatori');
+

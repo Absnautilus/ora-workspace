@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, checkConflicts, effectiveRight, groupDepth, joinOption, membershipsOf, visibleTo } from './engine';
-import { directory as dir, inbox, objectMap } from '../data/fixtures';
+import { audience, can, canSeeProfile, checkConflicts, effectiveRight, groupDepth, joinOption, membershipsOf, profileFieldVisible, visibleTo } from './engine';
+import { directory as dir, inbox, links, objectMap } from '../data/fixtures';
+import { parseLink } from '../data/selectors';
 import type { SharedObject } from './types';
 
 const obj = (id: string) => objectMap.get(id)!;
@@ -129,5 +130,59 @@ describe('modalità di ingresso e regole', () => {
     const d = clone();
     const o = { id: 'x', kind: 'documento' as const, title: 'x', ownerId: 'p-davide', homeScope: { type: 'group' as const, id: 'g-grafica-social' }, grants: [{ subject: { type: 'group' as const, id: 'g-grafica-social' }, right: 'modifica' as const }] };
     expect(can(d, 'p-marco', o, 'lettura')).toBe(false);
+  });
+});
+
+describe('profilo: chi vede cosa', () => {
+  const clone = () => structuredClone(dir);
+  it('chi condivide uno spazio vede i campi «spazi»', () => {
+    expect(profileFieldVisible(dir, 'p-marco', 'p-giulia', 'spazi')).toBe(true); // Circolo Navigli
+  });
+  it('nessuna visibilità dall\'alto: la coordinatrice provinciale non vede i profili dei circoli', () => {
+    expect(canSeeProfile(dir, 'p-sara', 'p-giulia')).toBe(false);
+  });
+  it('«coordinatori» è visibile solo a chi coordina uno spazio della persona', () => {
+    expect(profileFieldVisible(dir, 'p-luca', 'p-marco', 'coordinatori')).toBe(true);
+    expect(profileFieldVisible(dir, 'p-davide', 'p-marco', 'coordinatori')).toBe(true); // coordina il Gruppo Ambiente
+    expect(profileFieldVisible(dir, 'p-giulia', 'p-marco', 'coordinatori')).toBe(false);
+  });
+  it('chi chiede di entrare mostra il profilo solo a chi coordina lo spazio richiesto', () => {
+    expect(profileFieldVisible(dir, 'p-luca', 'p-irene', 'coordinatori')).toBe(true);
+    expect(profileFieldVisible(dir, 'p-luca', 'p-irene', 'spazi')).toBe(false);
+    expect(profileFieldVisible(dir, 'p-marco', 'p-irene', 'coordinatori')).toBe(false);
+  });
+  it('«solo io» non è visibile a nessun altro, nemmeno a chi coordina', () => {
+    expect(profileFieldVisible(dir, 'p-luca', 'p-marco', 'solo_io')).toBe(false);
+    expect(profileFieldVisible(dir, 'p-marco', 'p-marco', 'solo_io')).toBe(true);
+  });
+  it('una membership derivata da regola vale come spazio condiviso, e cade con la regola', () => {
+    expect(profileFieldVisible(dir, 'p-sara', 'p-marco', 'spazi')).toBe(true); // Sara è nel Gruppo Grafica tramite la rete nazionale
+    const d = clone();
+    d.memberships = d.memberships.filter((m) => !(m.personId === 'p-sara' && m.scope.id === 'g-grafica-naz'));
+    expect(profileFieldVisible(d, 'p-sara', 'p-marco', 'spazi')).toBe(false);
+  });
+});
+
+describe('collegamenti esterni', () => {
+  const link = (id: string) => links.find((l) => l.id === id)!;
+  it('passano dallo stesso motore: la stanza del direttivo è solo di chi coordina', () => {
+    expect(can(dir, 'p-luca', link('ln-meet-navigli'), 'lettura')).toBe(true);
+    expect(can(dir, 'p-marco', link('ln-meet-navigli'), 'lettura')).toBe(false);
+  });
+  it('un collegamento, due spazi: il sottogruppo lo vede per concessione, non per copia', () => {
+    expect(can(dir, 'p-davide', link('ln-figma-grafica'), 'lettura')).toBe(true);
+    expect(links.filter((l) => l.url.includes('esempio-grafica-navigli'))).toHaveLength(1);
+  });
+  it('la cartella del circolo non si vede da un gruppo ospitato (nessuna eredità)', () => {
+    expect(can(dir, 'p-davide', link('ln-drive-navigli'), 'lettura')).toBe(false);
+  });
+  it('accetta solo indirizzi web', () => {
+    expect(parseLink('javascript:alert(1)').ok).toBe(false);
+    expect(parseLink('data:text/html,x').ok).toBe(false);
+    expect(parseLink('ciao').ok).toBe(false);
+    const p = parseLink('drive.google.com/drive/folders/x');
+    expect(p.ok && p.url.startsWith('https://') && p.service === 'archivio').toBe(true);
+    const t = parseLink('https://t.me/esempio');
+    expect(t.ok && t.service === 'chat').toBe(true);
   });
 });

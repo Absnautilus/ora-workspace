@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Grant, JoinPolicy, Role, SharedObject } from '../auth/types';
-import { directory, favoritesByPerson, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
+import type { Grant, JoinPolicy, LinkItem, Profile, Role, SharedObject } from '../auth/types';
+import { directory, favoritesByPerson, links as baseLinks, profiles as baseProfiles, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
 
 export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara' | 'p-luca';
 export const PERSONAS: { id: PersonaId; label: string; descr: string }[] = [
@@ -46,6 +46,14 @@ interface AppState {
   decideRequest: (personId: string, groupId: string, accept: boolean) => void;
   setPolicy: (groupId: string, policy: JoinPolicy) => void;
   createSubgroup: (parentId: string, name: string, policy: JoinPolicy) => string;
+  /** Collegamenti esterni: oggetti con concessioni, come gli altri. */
+  links: LinkItem[];
+  addLink: (l: LinkItem) => void;
+  removeLink: (id: string) => LinkItem | undefined;
+  restoreLink: (l: LinkItem) => void;
+  addLinkGrant: (id: string, g: Grant) => void;
+  profiles: Record<string, Profile>;
+  saveProfile: (p: Profile) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -68,11 +76,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [doneByPersona, setDoneByPersona] = useState<Record<string, string[]>>({});
   const [favs, setFavs] = useState(favoritesByPerson);
-  const [onboarding, setOnboarding] = useState<Record<string, boolean>>({ profilo: true });
+  const [onboarding, setOnboarding] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<Toast | null>(null);
   const [extraMessages, setExtra] = useState<AppState['extraMessages']>([]);
   const toastTimer = useRef<number | undefined>(undefined);
   const [rev, setRev] = useState(0);
+  const [links, setLinks] = useState<LinkItem[]>(baseLinks);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>(() => Object.fromEntries(baseProfiles.map((p) => [p.personId, p])));
   const bump = useCallback(() => setRev((r) => r + 1), []);
 
   const notify = useCallback((text: string, undo?: () => void) => {
@@ -170,8 +180,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
         bump();
         return id;
       },
+      links,
+      addLink: (l) => setLinks((x) => [...x, l]),
+      removeLink: (id) => {
+        const l = links.find((x) => x.id === id);
+        setLinks((x) => x.filter((y) => y.id !== id));
+        return l;
+      },
+      restoreLink: (l) => setLinks((x) => (x.some((y) => y.id === l.id) ? x : [...x, l])),
+      addLinkGrant: (id, g) => setLinks((x) => x.map((l) => (l.id === id ? { ...l, grants: [...l.grants, g] } : l))),
+      profiles,
+      saveProfile: (p) => {
+        setProfiles((x) => ({ ...x, [p.personId]: p }));
+        const person = directory.people.find((x) => x.id === p.personId);
+        if (person && p.displayName.trim()) {
+          person.name = p.displayName.trim();
+          person.initials = p.displayName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+        }
+        setOnboarding((x) => ({ ...x, profilo: true }));
+        bump();
+      },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

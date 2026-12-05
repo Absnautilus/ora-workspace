@@ -1,5 +1,8 @@
 import { RIGHTS, ROLES, type Directory, type EffectiveMembership, type Grant, type JoinRule, type Right, type Role, type SharedObject, type Subject } from './types';
 
+/** Qualsiasi cosa protetta da concessioni: oggetti di lavoro e collegamenti esterni. */
+export type Guarded = Pick<SharedObject, 'ownerId' | 'grants'>;
+
 /**
  * Motore di autorizzazione SIMULATO.
  *
@@ -150,7 +153,7 @@ export interface Decision {
   owner: boolean;
 }
 
-export function effectiveRight(dir: Directory, personId: string, obj: SharedObject): Decision {
+export function effectiveRight(dir: Directory, personId: string, obj: Guarded): Decision {
   if (obj.ownerId === personId) return { right: 'gestione', via: [], owner: true };
   let right: Right | null = null;
   const via: Grant[] = [];
@@ -163,7 +166,7 @@ export function effectiveRight(dir: Directory, personId: string, obj: SharedObje
   return { right, via, owner: false };
 }
 
-export function can(dir: Directory, personId: string, obj: SharedObject, needed: Right): boolean {
+export function can(dir: Directory, personId: string, obj: Guarded, needed: Right): boolean {
   const { right } = effectiveRight(dir, personId, obj);
   return right !== null && rank(right) >= rank(needed);
 }
@@ -278,4 +281,37 @@ export function checkConflicts(dir: Directory, grants: Grant[], ownerId: string)
     }
   });
   return out;
+}
+
+/* ---------- Profilo: chi vede cosa ---------- */
+
+/** Spazi (org o gruppi) in cui la persona è attiva, diretta o tramite regola. */
+const activeScopeIds = (dir: Directory, personId: string) =>
+  new Set(membershipsOf(dir, personId).filter((m) => m.status === 'attiva').map((m) => m.scope.id));
+
+/**
+ * Un campo del profilo è visibile solo:
+ *  - alla persona stessa;
+ *  - con 'spazi', a chi condivide con lei almeno uno spazio attivo;
+ *  - con 'coordinatori', a chi coordina direttamente uno dei suoi spazi.
+ * Nessuna visibilità per eredità dall'alto: chi coordina la provincia non vede i profili dei circoli
+ * se non condivide con loro uno spazio.
+ */
+export function profileFieldVisible(dir: Directory, viewerId: string, ownerId: string, audience: 'spazi' | 'coordinatori' | 'solo_io'): boolean {
+  if (viewerId === ownerId) return true;
+  if (audience === 'solo_io') return false;
+  const ownerScopes = activeScopeIds(dir, ownerId);
+  if (audience === 'coordinatori') {
+    // Chi chiede di entrare mostra il profilo a chi deve decidere: la richiesta in attesa conta solo per i coordinatori.
+    const pending = dir.memberships.filter((m) => m.personId === ownerId && m.status === 'in_attesa').map((m) => m.scope.id);
+    const scopes = new Set([...ownerScopes, ...pending]);
+    return dir.memberships.some((m) => m.personId === viewerId && m.status === 'attiva' && m.role === 'coordinatore' && scopes.has(m.scope.id));
+  }
+  const viewerScopes = activeScopeIds(dir, viewerId);
+  return [...ownerScopes].some((s) => viewerScopes.has(s));
+}
+
+/** Si può aprire il profilo di qualcuno solo se si condivide uno spazio o lo si coordina: altrimenti nemmeno il nome. */
+export function canSeeProfile(dir: Directory, viewerId: string, ownerId: string): boolean {
+  return profileFieldVisible(dir, viewerId, ownerId, 'spazi') || profileFieldVisible(dir, viewerId, ownerId, 'coordinatori');
 }

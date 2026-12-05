@@ -147,6 +147,35 @@ Uno schema ad albero dinamico di tutta la rete: territorio, circoli, gruppi ospi
 - **Dettaglio.** Il pannello del nodo selezionato mostra persone, spazi sotto, gruppi ospitati, come si entra, il tuo stato e le regole, più il link allo spazio.
 - **Accessibilità.** I nodi sono pulsanti HTML veri (selezione con `aria-pressed`, rami con `aria-expanded`). Lo zoom non richiede trascinamento o pizzico: c'è lo scorrimento nativo. Un link porta alla **vista a elenco**, che resta l'alternativa testuale completa.
 
+### Collegamenti esterni (Drive, social, chat, riunioni)
+
+Ogni spazio ha una sezione **Collegamenti**, in alto nella panoramica perché è la cosa che si cerca più spesso («dov'è la cartella?»).
+
+- **Due gruppi, due domande:** *Strumenti di lavoro* (archivi e file, videochiamate, chat, moduli) e *Canali pubblici* (social, sito).
+- **Riconoscimento dall'indirizzo:** basta incollare il link. Il servizio viene riconosciuto (Google Drive, Figma, Instagram, Telegram, Jitsi, Zoom, moduli…) e suggerisce titolo e pubblico. Niente loghi di marchi: il nome del servizio è scritto, l'icona è generica.
+- **Un collegamento è un contenuto come gli altri:** ha proprietario e concessioni, passa dallo stesso motore di autorizzazione e dalle stesse RLS. Se lo stesso indirizzo esiste già in un altro spazio, il dialogo propone **«Mostra anche qui»**, che aggiunge una concessione invece di creare una copia.
+- **Pubblico predefinito secondo il tipo:** i canali pubblici vanno a tutta la rete, il resto allo spazio.
+- **Permessi esterni dichiarati:** per Drive, chat e moduli un avviso ricorda che ORA! decide chi *vede* il link, non chi può *aprire* il contenuto.
+- **Sicurezza:** sono accettati solo indirizzi `http(s)`, controllati anche dal database; i link si aprono in una nuova scheda con `noopener noreferrer`.
+
+Alternativa scartata: una sezione «Link» globale. Separa i link dal contesto e ne moltiplica le copie.
+
+### Profilo personale (`#/profilo`)
+
+Il profilo si raggiunge dall'avatar in alto a destra. Il pulsante «Demo» è ora separato.
+
+- **Minimo indispensabile:** solo il nome è obbligatorio. Gli altri campi sono facoltativi:
+  - pronomi e presentazione (massimo 280 caratteri);
+  - competenze («come puoi dare una mano») e disponibilità;
+  - telefono e canale di contatto preferito;
+  - fino a 5 collegamenti personali.
+- **Chi vede cosa, campo per campo:** chi condivide uno spazio con te, solo chi coordina i tuoi spazi, oppure solo tu. I valori predefiniti sono prudenti (telefono solo a chi coordina). Vale la stessa regola del motore: niente visibilità dall'alto. Chi chiede di entrare in un gruppo si mostra a chi lo coordina, così può decidere.
+- **Anteprima «Come ti vedono»:** accanto al modulo su desktop, raggiungibile con un link su mobile. Elenca anche cosa *non* vedono.
+- **Salvataggio esplicito:** una barra «Modifiche non salvate» resta in vista solo quando serve, con Annulla. Gli errori compaiono in un riepilogo che riceve il focus e porta ai campi.
+- **Tutela dei dati:** nessun campo su opinioni, appartenenze esterne o salute. Le competenze servono a collaborare, non a profilare; le statistiche restano aggregate. Lato server la tabella `profiles` la legge solo il titolare, e gli altri passano da `profile_of()`, che non restituisce i campi non consentiti.
+
+Alternativa scartata: un indicatore «profilo completo all'N%». Spinge a condividere più del necessario.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

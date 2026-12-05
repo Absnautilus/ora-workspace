@@ -1,7 +1,7 @@
 import {
   BellDot, Trash2, Eye, FileText, MessagesSquare, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Clock, Info, Inbox, Lock, MapPin, Orbit, Plus,
-  RotateCcw, Search, LogIn, LogOut, Zap, Repeat2, Package, Link2, Unlink2, Mail, Network, Minus, Workflow, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, Sun, TriangleAlert, Users, X, type LucideIcon,
+  RotateCcw, Search, LogIn, LogOut, Zap, Repeat2, Package, Link2, Unlink2, Mail, Network, Minus, Workflow, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, FolderOpen, AtSign, Video, ClipboardList, MessageCircle, Globe, ExternalLink, Copy, Phone, Sun, TriangleAlert, Users, X, type LucideIcon,
 } from 'lucide-react';
 
 /** Icone Lucide, sempre decorative (aria-hidden): il significato è nel testo accanto. */
@@ -43,6 +43,16 @@ const ICONS: Record<string, LucideIcon> = {
   subgroup: Network,
   minus: Minus,
   map: Workflow,
+  'svc-archivio': FolderOpen,
+  'svc-social': AtSign,
+  'svc-riunione': Video,
+  'svc-modulo': ClipboardList,
+  'svc-chat': MessageCircle,
+  'svc-sito': Globe,
+  external: ExternalLink,
+  copy: Copy,
+  phone: Phone,
+  profilo: UserRound,
   'kind-documento': FileText,
   'kind-discussione': MessagesSquare,
   'kind-attivita': SquareCheckBig,

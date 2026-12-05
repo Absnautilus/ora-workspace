@@ -3,7 +3,7 @@ import { descendantsOf, groupDepth, joinOption, MAX_GROUP_DEPTH, rank } from '..
 import type { Grant, JoinMode, JoinPolicy, JoinRule, Right, Role } from '../auth/types';
 import { Icon } from '../components/Icon';
 import { SpaceChip, SpaceMark } from '../components/Space';
-import { Modal } from '../components/ui';
+import { Modal, PersonName } from '../components/ui';
 import { accessTemplates, directory as dir } from '../data/fixtures';
 import { group, JOIN_MODE, KIND_LABEL, membershipIn, objectSection, person, RIGHT_LABEL, ROLE_LABEL, ruleText, spaceName, SPACE_LABEL, spaceKind, subgroupsOf } from '../data/selectors';
 import { useApp } from '../state/app';
@@ -300,7 +300,7 @@ function Requests({ groupId }: { groupId: string }) {
             const from = dir.memberships.filter((x) => x.personId === m.personId && x.status === 'attiva' && x.scope.type === 'org').map((x) => x.scope.id);
             return (
               <li key={m.personId} className="task task-row">
-                <span className="task-title">{p.name}</span>
+                <span className="task-title"><PersonName id={m.personId} /></span>
                 <span className="task-meta">{from.length > 0 ? <>Da <SpaceChip id={from[0]} /></> : 'Nessuno spazio territoriale attivo'} · ruolo richiesto: {ROLE_LABEL[m.role]}</span>
                 <span className="row-actions">
                   <button className="btn btn-primary btn-small" onClick={() => { app.decideRequest(m.personId, groupId, true); app.notify(`${p.name} ora fa parte del gruppo.`); }}>Accetta<span className="sr-only"> {p.name}</span></button>

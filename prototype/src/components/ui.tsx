@@ -2,6 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useApp } from '../state/app';
 import { Icon } from './Icon';
 import { person } from '../data/selectors';
+import { canSeeProfile } from '../auth/engine';
+import { directory } from '../data/fixtures';
+import { href } from '../state/router';
 import type { TaskStatus } from '../data/fixtures';
 
 export function PageHeader({ title, subtitle, actions, back }: { title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
@@ -21,6 +24,14 @@ export function PageHeader({ title, subtitle, actions, back }: { title: string; 
       </div>
     </header>
   );
+}
+
+/** Nome di una persona: link al profilo solo se il motore consente di vederlo. */
+export function PersonName({ id }: { id: string }) {
+  const { persona } = useApp();
+  const p = person(id);
+  if (id !== persona && canSeeProfile(directory, persona, id)) return <a className="person-link" href={href({ section: 'profilo', id })}>{p.name}</a>;
+  return <>{p.name}</>;
 }
 
 export function Avatar({ id, size = 'md' }: { id: string; size?: 'sm' | 'md' }) {

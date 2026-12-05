@@ -153,7 +153,7 @@ function OperationsCard({ orgId, approvals }: { orgId: string; approvals: number
 }
 
 const STEPS = [
-  { id: 'profilo', label: 'Completa il profilo' },
+  { id: 'profilo', label: 'Presentati agli altri' },
   { id: 'guida', label: 'Leggi la guida per chi inizia' },
   { id: 'notifiche', label: 'Scegli quali notifiche ricevere' },
   { id: 'evento', label: 'Rispondi al tuo primo evento' },
@@ -177,6 +177,7 @@ function Onboarding() {
     id === 'guida' ? <a className="btn btn-small btn-primary" href={href({ section: 'lavoro', id: 'doc-guida' })} onClick={() => app.completeStep('guida')}>Apri</a>
       : id === 'notifiche' ? <button className="btn btn-small btn-primary" onClick={() => setPrefsOpen(true)}>Scegli</button>
         : id === 'evento' ? <a className="btn btn-small btn-primary" href={href({ section: 'agenda', id: 'ev-formazione' })}>Vedi</a>
+          : id === 'profilo' ? <a className="btn btn-small btn-primary" href={href({ section: 'profilo' })}>Apri</a>
           : null;
   return (
     <section className="card card-accent onboarding" aria-labelledby="onb-h">

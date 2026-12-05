@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ancestorsOf, can } from '../auth/engine';
+import { LinksSection } from '../components/Links';
 import { Icon } from '../components/Icon';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { aggregates, directory as dir, NOW, SUPPRESSION_THRESHOLD } from '../data/fixtures';
@@ -244,6 +245,7 @@ function Overview({ id, member, role }: { id: string; member: boolean; role?: st
           </div>
         </div>
       )}
+      <LinksSection spaceId={id} />
       {isGroup && (
         <section aria-labelledby="sp-res" className="block">
           <h2 id="sp-res" className="h-section">Risorse condivise con il gruppo <span className="count">{shared.length}</span></h2>

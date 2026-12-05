@@ -9,6 +9,7 @@
 \set luca   '00000000-0000-4000-8000-000000000004'
 \set anna   '00000000-0000-4000-8000-000000000005'
 \set davide '00000000-0000-4000-8000-000000000006'
+\set irene  '00000000-0000-4000-8000-000000000009'
 
 create function pg_temp.ok(cond boolean, msg text) returns void language plpgsql as $$
 begin
@@ -113,6 +114,28 @@ select pg_temp.ok((select status from public.memberships where person_id = '0000
 select pg_temp.ok(public.create_subgroup('g-grafica', 'Grafica · Stampa', 'su_invito') like 'g-%', 'Luca crea un sottogruppo e ne diventa coordinatore');
 rollback;
 
+\echo '— Collegamenti e profili'
+reset role;
+select pg_temp.ok(not authz.can(:'davide', 'ln-drive-navigli', 'lettura'), 'collegamenti: la cartella del circolo non arriva al gruppo ospitato');
+select pg_temp.ok(authz.can(:'davide', 'ln-figma-grafica', 'lettura') and (select count(*) from public.objects where url like '%esempio-grafica-navigli') = 1, 'collegamenti: un oggetto, due spazi, nessuna copia');
+select pg_temp.fails($$insert into public.objects (id, kind, title, owner_id, home_scope_type, home_scope_id, url, link_service) values ('ln-x', 'collegamento', 'x', '00000000-0000-4000-8000-000000000004', 'org', 'circ-navigli', 'javascript:alert(1)', 'sito')$$, 'collegamenti: solo indirizzi web');
+select pg_temp.fails($$insert into public.objects (id, kind, title, owner_id, home_scope_type, home_scope_id, url, link_service) values ('ln-y', 'collegamento', 'x', '00000000-0000-4000-8000-000000000004', 'org', 'circ-navigli', 'https://DRIVE.google.com/drive/folders/esempio-circolo-navigli', 'archivio')$$, 'collegamenti: nessun duplicato nello stesso spazio');
+select pg_temp.fails($$update public.profiles set links = '[{"url":"data:text/html,x","label":"x"}]' where person_id = '00000000-0000-4000-8000-000000000002'$$, 'profilo: collegamenti solo web');
+select pg_temp.ok(not authz.can_see_profile(:'sara', :'giulia'), 'profilo: nessuna visibilità dall’alto (provincia → circolo)');
+select pg_temp.ok(authz.profile_field_visible(:'luca', :'irene', 'coordinatori') and not authz.profile_field_visible(:'luca', :'irene', 'spazi'), 'profilo: chi chiede di entrare si mostra solo a chi coordina');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok((select count(*) from public.objects where id = 'ln-meet-navigli') = 0, 'RLS: la stanza del direttivo non si vede senza concessione');
+select pg_temp.ok((select count(*) from public.profiles) = 0, 'RLS: la tabella profili mostra solo il proprio');
+select pg_temp.ok(public.profile_of(:'marco') ? 'bio' and not (public.profile_of(:'marco') ? 'phone'), 'profile_of: Giulia vede la presentazione di Marco, non il telefono');
+select set_config('request.jwt.claim.sub', :'luca', false);
+select pg_temp.ok(public.profile_of(:'marco') ? 'phone', 'profile_of: chi coordina il circolo vede il telefono');
+select pg_temp.ok(not (public.profile_of(:'davide') ? 'links'), 'profile_of: «solo io» non esce dal database');
+select pg_temp.ok(public.profile_of(:'irene') ? 'bio', 'profile_of: Luca vede la presentazione di chi chiede di entrare');
+select set_config('request.jwt.claim.sub', :'sara', false);
+select pg_temp.ok(public.profile_of(:'giulia') is null and (select count(*) from public.people where id = :'giulia') = 0, 'profile_of: chi non condivide spazi non vede nemmeno il nome');
+with u as (update public.profiles set bio = 'x' where person_id = :'marco' returning 1) select pg_temp.ok(count(*) = 0, 'RLS: non si modifica il profilo di altri') from u;
+with u as (update public.people set display_name = 'Altro nome' where id = :'luca' returning 1) select pg_temp.ok(count(*) = 0, 'RLS: non si cambia il nome di altri') from u;
 reset role;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);

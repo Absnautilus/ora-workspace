@@ -2,12 +2,12 @@ import { useId, useState, type FormEvent } from 'react';
 import { RIGHTS } from '../auth/types';
 import { events, inbox, tasks, type TaskStatus } from '../data/fixtures';
 import { SpaceChip } from './Space';
-import { contextIdsOf, dayLabel, descriptionOf, dueLabel, KIND_LABEL, messagesFor, person, relative, rightOf, scopeName, timeLabel } from '../data/selectors';
+import { contextIdsOf, dayLabel, descriptionOf, dueLabel, KIND_LABEL, messagesFor, relative, rightOf, scopeName, timeLabel } from '../data/selectors';
 import { useApp, type Rsvp } from '../state/app';
 import { href, type Section } from '../state/router';
 import { Icon } from './Icon';
 import { ShareDialog } from './ShareDialog';
-import { Avatar, EmptyState, PageHeader, STATUS_ORDER, statusLabel, StatusBadge } from './ui';
+import { Avatar, EmptyState, PageHeader, PersonName, STATUS_ORDER, statusLabel, StatusBadge } from './ui';
 
 const RSVP: { v: Rsvp; label: string }[] = [
   { v: 'si', label: 'Partecipo' },
@@ -90,7 +90,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
         {task && (
           <>
             <div><dt><Icon name="clock" size={18} /> Scadenza</dt><dd>{dueLabel(task.due)}</dd></div>
-            <div><dt><Icon name="users" size={18} /> Assegnata a</dt><dd>{person(task.assigneeId).name}</dd></div>
+            <div><dt><Icon name="users" size={18} /> Assegnata a</dt><dd><PersonName id={task.assigneeId} /></dd></div>
             <div><dt><Icon name="info" size={18} /> Stato</dt><dd><StatusBadge status={app.taskStatus(id)} /></dd></div>
           </>
         )}
@@ -185,7 +185,7 @@ function Discussion({ objectId, canWrite }: { objectId: string; canWrite: boolea
               <li key={i} className={`message ${mine ? 'mine' : ''}`}>
                 {!mine && <Avatar id={m.authorId} size="sm" />}
                 <div className="message-bubble">
-                  <p className="message-meta"><strong>{mine ? 'Tu' : person(m.authorId).name}</strong> · <time dateTime={m.at}>{relative(m.at)}</time></p>
+                  <p className="message-meta"><strong>{mine ? 'Tu' : <PersonName id={m.authorId} />}</strong> · <time dateTime={m.at}>{relative(m.at)}</time></p>
                   <p>{m.text}</p>
                 </div>
               </li>

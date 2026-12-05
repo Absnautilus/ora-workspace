@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export type Section = 'oggi' | 'inbox' | 'agenda' | 'lavoro' | 'spazi';
+export type Section = 'oggi' | 'inbox' | 'agenda' | 'lavoro' | 'spazi' | 'profilo';
 export interface Route { section: Section; id?: string; tab?: string; }
 
-const SECTIONS: Section[] = ['oggi', 'inbox', 'agenda', 'lavoro', 'spazi'];
+const SECTIONS: Section[] = ['oggi', 'inbox', 'agenda', 'lavoro', 'spazi', 'profilo'];
 
 export function parse(hash: string): Route {
   const [s, id, tab] = hash.replace(/^#\/?/, '').split('/');

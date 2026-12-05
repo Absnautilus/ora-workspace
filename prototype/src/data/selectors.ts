@@ -211,3 +211,59 @@ export function ruleText(r: JoinRule): { who: string; effect: string } {
     effect: r.effect === 'automatico' ? 'entra automaticamente' : 'entra con un tocco, senza approvazione',
   };
 }
+
+// ——— Collegamenti esterni ———
+import type { LinkItem, LinkService } from '../auth/types';
+export const SERVICE_LABEL: Record<LinkService, string> = {
+  archivio: 'Archivio e file', social: 'Social', riunione: 'Videochiamata', modulo: 'Modulo', chat: 'Chat', sito: 'Sito',
+};
+/** Servizi noti, riconosciuti dal dominio. Il nome mostrato è testo, non un logo: niente marchi, niente sola icona. */
+const KNOWN: [RegExp, LinkService, string][] = [
+  [/(^|\.)drive\.google\.com$/, 'archivio', 'Google Drive'],
+  [/(^|\.)docs\.google\.com$/, 'archivio', 'Google Documenti'],
+  [/(^|\.)(onedrive\.live\.com|1drv\.ms|sharepoint\.com)$/, 'archivio', 'OneDrive'],
+  [/(^|\.)dropbox\.com$/, 'archivio', 'Dropbox'],
+  [/(^|\.)figma\.com$/, 'archivio', 'Figma'],
+  [/(^|\.)canva\.com$/, 'archivio', 'Canva'],
+  [/(^|\.)notion\.(so|site)$/, 'archivio', 'Notion'],
+  [/(^|\.)instagram\.com$/, 'social', 'Instagram'],
+  [/(^|\.)(facebook\.com|fb\.me)$/, 'social', 'Facebook'],
+  [/(^|\.)(x\.com|twitter\.com)$/, 'social', 'X'],
+  [/(^|\.)tiktok\.com$/, 'social', 'TikTok'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, 'social', 'YouTube'],
+  [/(^|\.)linkedin\.com$/, 'social', 'LinkedIn'],
+  [/(^|\.)(bsky\.app|mastodon\.social)$/, 'social', 'Social'],
+  [/(^|\.)(t\.me|telegram\.me)$/, 'chat', 'Telegram'],
+  [/(^|\.)(chat\.whatsapp\.com|wa\.me|whatsapp\.com)$/, 'chat', 'WhatsApp'],
+  [/(^|\.)signal\.(group|me)$/, 'chat', 'Signal'],
+  [/(^|\.)meet\.google\.com$/, 'riunione', 'Google Meet'],
+  [/(^|\.)zoom\.us$/, 'riunione', 'Zoom'],
+  [/(^|\.)meet\.jit\.si$/, 'riunione', 'Jitsi'],
+  [/(^|\.)teams\.(microsoft|live)\.com$/, 'riunione', 'Teams'],
+  [/(^|\.)(forms\.gle|typeform\.com|tally\.so)$/, 'modulo', 'Modulo online'],
+];
+
+export type ParsedUrl = { ok: true; url: string; host: string; service: LinkService; serviceName: string } | { ok: false; error: string };
+
+/** Accetta solo http(s). Aggiunge https:// se manca. Rifiuta javascript:, data: e indirizzi senza dominio. */
+export function parseLink(raw: string): ParsedUrl {
+  const t = raw.trim();
+  if (!t) return { ok: false, error: 'Incolla un indirizzo.' };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^https?:\/\//i.test(t)) return { ok: false, error: 'Sono accettati solo indirizzi web che iniziano con https://.' };
+  let u: URL;
+  try { u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`); } catch { return { ok: false, error: 'Questo non sembra un indirizzo web. Esempio: https://drive.google.com/…' }; }
+  if (!u.hostname.includes('.') || /\s/.test(t)) return { ok: false, error: 'Questo non sembra un indirizzo web. Esempio: https://drive.google.com/…' };
+  const host = u.hostname.replace(/^www\./, '');
+  const k = KNOWN.find(([re]) => re.test(host));
+  return { ok: true, url: u.toString(), host, service: k?.[1] ?? 'sito', serviceName: k?.[2] ?? host };
+}
+export const hostOf = (url: string) => { const p = parseLink(url); return p.ok ? p.host : url; };
+export const serviceNameOf = (url: string) => { const p = parseLink(url); return p.ok ? p.serviceName : ''; };
+
+/** I servizi dove il permesso NON passa da ORA!: va concesso anche lì. */
+export const EXTERNAL_PERMISSIONS: LinkService[] = ['archivio', 'modulo', 'chat'];
+
+export function linksIn(viewerId: string, spaceId: string, all: LinkItem[]): LinkItem[] {
+  return all.filter((l) => (l.homeScope.id === spaceId || l.grants.some((g) => g.subject.id === spaceId && g.subject.type !== 'person'))
+    && can(dir, viewerId, l, 'lettura'));
+}

@@ -107,3 +107,43 @@ export interface Directory {
   people: Person[];
   memberships: Membership[];
 }
+
+/* ---------- Collegamenti esterni ---------- */
+
+/** Famiglie di servizi riconosciute dall'indirizzo. Il riconoscimento è solo una comodità: non concede nulla. */
+export type LinkService = 'archivio' | 'social' | 'riunione' | 'modulo' | 'chat' | 'sito';
+
+/**
+ * Collegamento esterno (cartella Drive, profilo social, stanza di videochiamata…).
+ * È un oggetto come gli altri: ha un proprietario e concessioni, quindi passa
+ * dallo stesso motore di autorizzazione. Un collegamento, molti spazi: per
+ * mostrarlo altrove si aggiunge una concessione, non una copia.
+ */
+export interface LinkItem {
+  id: string;
+  url: string;
+  title: string;
+  note?: string;
+  service: LinkService;
+  ownerId: string;
+  homeScope: { type: 'org' | 'group'; id: string };
+  grants: Grant[];
+}
+
+/* ---------- Profilo personale ---------- */
+
+/** Chi può vedere un campo del profilo. Il nome è sempre visibile a chi può vederti in uno spazio. */
+export type ProfileAudience = 'spazi' | 'coordinatori' | 'solo_io';
+
+export interface Profile {
+  personId: string;
+  displayName: string;
+  pronouns?: string;
+  bio?: string;
+  skills: string[];
+  availability: string[];
+  phone?: string;
+  contactPref: 'ora' | 'email' | 'telefono';
+  links: { id: string; url: string; label: string }[];
+  visibility: { bio: ProfileAudience; skills: ProfileAudience; availability: ProfileAudience; phone: ProfileAudience; links: ProfileAudience };
+}

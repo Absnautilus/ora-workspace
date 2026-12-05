@@ -2,7 +2,7 @@
  * DATI SINTETICI. Nomi, organizzazioni e numeri sono inventati.
  * Nessun dato reale di persone iscritte deve mai entrare in questo file.
  */
-import type { Directory, SharedObject } from '../auth/types';
+import type { Directory, LinkItem, Profile, SharedObject } from '../auth/types';
 
 /** "Adesso" fisso, per rendere il prototipo riproducibile. */
 export const NOW = new Date('2026-12-04T09:00:00');
@@ -317,3 +317,109 @@ export const aggregates: AggregateRow[] = [
   { orgId: 'circ-nolo', nuoveIscrizioni: 3, partecipazioneEventi: 41, onboardingCompletati: 2 },
 ];
 export const SUPPRESSION_THRESHOLD = 5;
+
+/**
+ * Collegamenti esterni: indirizzi INVENTATI (identificativi con «esempio»), mai account o cartelle reali.
+ * Nel prototipo non si aprono: un avviso dice dove porterebbero.
+ */
+export const links: LinkItem[] = [
+  {
+    id: 'ln-drive-navigli', service: 'archivio', title: 'Cartella condivisa del circolo', ownerId: 'p-luca',
+    url: 'https://drive.google.com/drive/folders/esempio-circolo-navigli',
+    note: 'Verbali, volantini e foto degli eventi.',
+    homeScope: { type: 'org', id: 'circ-navigli' },
+    grants: [{ subject: { type: 'org', id: 'circ-navigli', includeDescendants: false }, right: 'lettura' }],
+  },
+  {
+    id: 'ln-ig-navigli', service: 'social', title: 'Instagram del circolo', ownerId: 'p-luca',
+    url: 'https://www.instagram.com/esempio.circolo.navigli',
+    homeScope: { type: 'org', id: 'circ-navigli' },
+    grants: [{ subject: { type: 'org', id: 'naz', includeDescendants: true }, right: 'lettura' }],
+  },
+  {
+    id: 'ln-fb-navigli', service: 'social', title: 'Pagina Facebook del circolo', ownerId: 'p-luca',
+    url: 'https://www.facebook.com/esempio.circolo.navigli',
+    homeScope: { type: 'org', id: 'circ-navigli' },
+    grants: [{ subject: { type: 'org', id: 'naz', includeDescendants: true }, right: 'lettura' }],
+  },
+  {
+    id: 'ln-meet-navigli', service: 'riunione', title: 'Stanza del direttivo', ownerId: 'p-luca',
+    url: 'https://meet.jit.si/esempio-direttivo-navigli',
+    note: 'Solo per chi coordina: il link resta lo stesso per tutte le riunioni.',
+    homeScope: { type: 'org', id: 'circ-navigli' },
+    grants: [{ subject: { type: 'person', id: 'p-luca' }, right: 'gestione' }],
+  },
+  // Lo stesso link compare in DUE spazi: un oggetto, due concessioni, nessuna copia.
+  {
+    id: 'ln-figma-grafica', service: 'archivio', title: 'File di lavoro della grafica', ownerId: 'p-davide',
+    url: 'https://www.figma.com/file/esempio-grafica-navigli',
+    note: 'Modelli per locandine e post. Chiedi l’accesso in modifica a Davide.',
+    homeScope: { type: 'group', id: 'g-grafica' },
+    grants: [
+      { subject: { type: 'group', id: 'g-grafica' }, right: 'lettura' },
+      { subject: { type: 'group', id: 'g-grafica-social' }, right: 'lettura' },
+    ],
+  },
+  {
+    id: 'ln-chat-grafica', service: 'chat', title: 'Gruppo Telegram della grafica', ownerId: 'p-luca',
+    url: 'https://t.me/esempio_grafica_navigli',
+    homeScope: { type: 'group', id: 'g-grafica' },
+    grants: [{ subject: { type: 'group', id: 'g-grafica' }, right: 'lettura' }],
+  },
+  {
+    id: 'ln-form-ambiente', service: 'modulo', title: 'Iscrizione alla pulizia del parco', ownerId: 'p-davide',
+    url: 'https://forms.gle/esempio-pulizia-parco',
+    homeScope: { type: 'group', id: 'g-ambiente' },
+    grants: [
+      { subject: { type: 'group', id: 'g-ambiente' }, right: 'lettura' },
+      { subject: { type: 'org', id: 'prov-mi', includeDescendants: true }, right: 'lettura' },
+    ],
+  },
+  {
+    id: 'ln-sito-naz', service: 'sito', title: 'Sito nazionale', ownerId: 'p-anna',
+    url: 'https://www.example.org/ora-nazionale',
+    homeScope: { type: 'org', id: 'naz' },
+    grants: [{ subject: { type: 'org', id: 'naz', includeDescendants: true }, right: 'lettura' }],
+  },
+];
+
+/**
+ * Profili: tutti i campi oltre al nome sono facoltativi. Nessun campo su orientamenti,
+ * appartenenze esterne o dati sensibili; le competenze servono solo a collaborare.
+ */
+const vis = (v: Partial<Profile['visibility']> = {}): Profile['visibility'] =>
+  ({ bio: 'spazi', skills: 'spazi', availability: 'spazi', phone: 'coordinatori', links: 'spazi', ...v });
+
+export const profiles: Profile[] = [
+  { personId: 'p-giulia', displayName: 'Giulia Ferri', skills: [], availability: [], contactPref: 'ora', links: [], visibility: vis() },
+  {
+    personId: 'p-marco', displayName: 'Marco Bellini', pronouns: 'lui',
+    bio: 'Volontario da due anni. Mi piace organizzare le giornate sul territorio e preparare i materiali.',
+    skills: ['Grafica', 'Logistica', 'Organizzazione eventi'], availability: ['Sere feriali', 'Weekend'],
+    phone: '+39 000 000 0001', contactPref: 'ora',
+    links: [{ id: 'pl1', url: 'https://www.example.org/portfolio-marco', label: 'Portfolio' }],
+    visibility: vis(),
+  },
+  {
+    personId: 'p-sara', displayName: 'Sara Conti', pronouns: 'lei',
+    bio: 'Coordino la provincia. Per le urgenze scrivimi qui, rispondo in giornata.',
+    skills: ['Formazione', 'Scrittura', 'Grafica'], availability: ['Sere feriali'],
+    contactPref: 'ora', links: [], visibility: vis({ availability: 'coordinatori' }),
+  },
+  {
+    personId: 'p-luca', displayName: 'Luca Moretti', pronouns: 'lui',
+    bio: 'Coordino il Circolo Navigli e il gruppo grafica.', skills: ['Grafica', 'Fotografia'], availability: ['Weekend'],
+    phone: '+39 000 000 0004', contactPref: 'telefono', links: [], visibility: vis({ phone: 'spazi' }),
+  },
+  {
+    personId: 'p-davide', displayName: 'Davide Rinaldi',
+    bio: 'Grafico, curo i social del gruppo. Arrivo dal Circolo NoLo.', skills: ['Grafica', 'Social media', 'Video'], availability: ['Occasionalmente'],
+    contactPref: 'ora', links: [{ id: 'pl2', url: 'https://www.example.org/davide-lavori', label: 'Lavori' }], visibility: vis({ links: 'solo_io' }),
+  },
+  {
+    // Ha chiesto di entrare nel Gruppo Grafica: chi lo coordina vede il profilo per decidere.
+    personId: 'p-irene', displayName: 'Irene Valli', pronouns: 'lei',
+    bio: 'Studio comunicazione visiva. Vorrei dare una mano con le locandine del quartiere.', skills: ['Grafica', 'Fotografia'], availability: ['Weekend'],
+    contactPref: 'ora', links: [{ id: 'pl3', url: 'https://www.behance.net/esempio-irene', label: 'Portfolio' }], visibility: vis({ bio: 'coordinatori', skills: 'coordinatori', links: 'coordinatori' }),
+  },
+];

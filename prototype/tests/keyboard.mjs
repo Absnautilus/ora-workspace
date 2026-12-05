@@ -117,6 +117,32 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await node.focus();
   await page.keyboard.press('Enter');
   ok(await node.getAttribute('aria-pressed') === 'true' && await page.locator('#md-h').textContent() === 'Gruppo Ambiente', `${tag} mappa: Invio seleziona il nodo e aggiorna il dettaglio`);
+
+  // Collegamento: aggiunto solo con la tastiera, poi annullato dal toast
+  await page.goto(`${BASE}?persona=p-luca#/spazi/g-grafica`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.locator('main').getByRole('button', { name: 'Aggiungi', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('dialog[open]');
+  ok((await active(page)).text === '' && await page.evaluate(() => document.activeElement?.getAttribute('type')) === 'url', `${tag} collegamento: il focus parte dal campo indirizzo`);
+  await page.keyboard.type('https://meet.jit.si/esempio-prova');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.includes('aggiunto'));
+  ok(await page.getByText('Stanza per le riunioni').count() > 0, `${tag} collegamento: Invio invia il modulo e il collegamento compare`);
+  ok(await page.evaluate(() => !!document.activeElement?.closest('main')), `${tag} collegamento: il focus torna nella pagina`);
+
+  // Profilo: errore annunciato, il riepilogo riceve il focus e porta al campo
+  await page.goto(`${BASE}?persona=p-giulia#/profilo`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByLabel('Nome visualizzato').fill('');
+  await page.getByLabel('Nome visualizzato').press('Enter');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'alert');
+  ok(true, `${tag} profilo: Invio con errori porta il focus al riepilogo`);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid')) === 'true', `${tag} profilo: il link del riepilogo porta al campo da correggere`);
   await page.close();
 }
 

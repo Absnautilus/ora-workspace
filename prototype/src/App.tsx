@@ -9,6 +9,7 @@ import { Agenda } from './views/Agenda';
 import { Inbox } from './views/Inbox';
 import { Lavoro } from './views/Lavoro';
 import { Oggi } from './views/Oggi';
+import { Profilo } from './views/Profilo';
 import { Spazi } from './views/Spazi';
 
 /** Titolo della vista visibile (in Inbox su mobile la lista è nascosta quando è aperto un dettaglio). */
@@ -33,7 +34,7 @@ export function App() {
 
   // Cambio pagina: titolo del documento e focus sul titolo della nuova vista (annunciato dai lettori di schermo).
   useEffect(() => {
-    const label = NAV.find((n) => n.s === route.section)!.label;
+    const label = NAV.find((n) => n.s === route.section)?.label ?? 'Profilo';
     const raf = requestAnimationFrame(() => {
       const h = visibleH1();
       document.title = `${h?.textContent && h.textContent !== label ? `${h.textContent} · ` : ''}${label} · ORA! Workspace`;
@@ -70,10 +71,12 @@ export function App() {
           <Icon name="search" /> <span className="search-label">Cerca</span> <kbd className="kbd-hint" aria-hidden="true">/</kbd>
         </button>
         <button className="demo-trigger" onClick={() => setDemoOpen(true)}>
-          <Avatar id={app.persona} size="sm" />
-          <span className="demo-trigger-text"><span className="sr-only">Prototipo, persona attiva: </span>{me.name}</span>
-          <span className="demo-tag"><Icon name="demo" size={12} />Demo</span>
+          <span className="demo-tag"><Icon name="demo" size={12} />Demo<span className="sr-only">: cambia persona o stato del prototipo</span></span>
         </button>
+        <a className="profile-trigger" href={href({ section: 'profilo' })} aria-current={route.section === 'profilo' && !route.id ? 'page' : undefined}>
+          <Avatar id={app.persona} size="sm" />
+          <span className="profile-trigger-text"><span className="sr-only">Il tuo profilo: </span>{me.name}</span>
+        </a>
       </header>
 
       <nav className="mainnav" aria-label="Principale">
@@ -100,6 +103,7 @@ export function App() {
         {route.section === 'agenda' && <Agenda id={route.id} />}
         {route.section === 'lavoro' && <Lavoro id={route.id} />}
         {route.section === 'spazi' && <Spazi id={route.id} tab={route.tab} />}
+        {route.section === 'profilo' && <Profilo id={route.id} />}
       </main>
 
       <ToastRegion />
