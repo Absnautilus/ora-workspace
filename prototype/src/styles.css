@@ -669,3 +669,115 @@ body::before {
 @media (forced-colors: active) {
   .btn, .filter, .chip, .segment span, .week-day { border: 1px solid ButtonText; }
 }
+
+/* ═══ v2.2 — identità degli spazi, livelli, priorità, card mobile ═══ */
+:root { --grp: #1F4E8C; --grp-bg: #E8EEF8; --prj: #4F3A8F; --prj-bg: #EFEAF8; --r-card: 20px; }
+
+/* Segno dello spazio: FORMA + icona (mai solo colore) */
+.smark { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; }
+.smark-sm { width: 22px; height: 22px; }
+.smark-lg { width: 52px; height: 52px; }
+.smark-territorio { background: var(--c-ink); color: #fff; border-radius: 9px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .18); }
+.smark-territorio.smark-sm { border-radius: 6px; }
+.smark-territorio.smark-lg { border-radius: 14px; }
+.smark-circolo { background: var(--c-yellow); color: var(--c-ink); border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c-ink); }
+.smark-gruppo { background: var(--grp); color: #fff; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.smark-progetto { background: var(--prj); color: #fff; border-radius: 50% 50% 50% 6px; }
+.smark-progetto.smark-sm { border-radius: 50% 50% 50% 3px; }
+
+/* Etichetta del tipo */
+.stype { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.stype-territorio { background: var(--c-sunk); color: var(--c-ink); }
+.stype-circolo { background: var(--c-yellow); color: var(--c-ink); }
+.stype-gruppo { background: var(--grp-bg); color: var(--grp); }
+.stype-progetto { background: var(--prj-bg); color: var(--prj); }
+
+/* Tacche di livello (1 nazionale … 5 circolo) */
+.pips { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--c-ink-2); }
+.pips-dots { display: inline-flex; gap: 3px; }
+.pips-dots i { width: 8px; height: 8px; border-radius: 2px; border: 1.5px solid var(--c-ink-2); }
+.pips-dots i.on { background: var(--c-ink); border-color: var(--c-ink); }
+.pips-cross { padding: 1px 8px; border: 1.5px dashed var(--c-ink-2); border-radius: var(--r-pill); font-weight: 600; }
+
+/* Riferimento compatto a uno spazio */
+.schip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: .8125rem; font-weight: 600; color: var(--c-ink); vertical-align: middle; }
+.schip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schip-type { color: var(--c-ink-2); font-weight: 500; white-space: nowrap; }
+.schip-list { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+
+/* Priorità: tre livelli, icona + testo + tinta */
+.prio-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: var(--r-pill); font-size: .6875rem; font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
+.prio-urgente { background: var(--bad-bg); color: var(--bad); border-color: #efc4c0; }
+.prio-da_fare { background: var(--c-yellow); color: var(--c-ink); border-color: #e3c24a; }
+.prio-da_leggere { background: var(--c-sunk); color: var(--c-ink-2); border-color: var(--c-hair); }
+.prio-group { margin-bottom: var(--s5); }
+.prio-group-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--s2); font-size: .9375rem; font-weight: 700; }
+.prio-group-h .hint { font-weight: 400; font-size: .8125rem; margin: 0; }
+
+/* Elenchi "Da fare ora" in Oggi con badge */
+.prio { grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+.prio > .prio-badge { grid-column: 1; justify-self: start; }
+.prio-title, .prio-reason { grid-column: 1; }
+.prio > .icon:last-child { grid-column: 2; grid-row: 1 / span 3; }
+
+/* Riga con tessera iniziale (icona del tipo di contenuto o segno dello spazio) */
+.lead { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--c-canvas); border: 1px solid var(--c-hair); color: var(--c-ink); }
+.task.has-lead { grid-template-columns: auto 1fr auto; }
+.task.has-lead > .lead { grid-row: 1 / span 2; }
+.task.has-lead > .task-title, .task.has-lead > .task-meta { grid-column: 2; }
+.task.has-lead > .badge, .task.has-lead > .prio-badge { grid-column: 3; grid-row: 1 / span 2; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.thread-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+/* Card degli spazi */
+.space-card { grid-template-columns: auto 1fr; column-gap: 12px; align-items: start; }
+.space-card > .smark { grid-row: 1 / span 3; }
+.space-card > :not(.smark) { grid-column: 2; min-width: 0; }
+.space-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.space-card .space-role { justify-self: start; }
+.space-section + .space-section { margin-top: var(--s5); }
+.space-section-h { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 700; margin: 0 0 4px; }
+.space-section-hint { margin: 0 0 var(--s3); }
+
+/* Scala dei livelli nella pagina dello spazio */
+.ladder { display: grid; gap: 0; margin: 0 0 var(--s4); padding: var(--s2) var(--s4); background: var(--c-surface); border: 1px solid var(--c-hair); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
+.ladder li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding-left: calc(var(--i) * 10px); }
+.ladder a { font-weight: 600; }
+.ladder .is-here { font-weight: 700; }
+.ladder .lvl { margin-left: auto; padding-left: 8px; font-size: .75rem; color: var(--c-ink-2); white-space: nowrap; }
+.space-hero { display: flex; align-items: center; gap: var(--s3); margin: calc(-1 * var(--s2)) 0 var(--s4); flex-wrap: wrap; }
+.tree-row .smark { margin-right: 2px; }
+
+/* Card mobile più moderne: raggi ampi, ombra morbida, separatori interni */
+@media (max-width: 759px) {
+  .card, .thread-list, .task-list, .space-card, .event-card, .tree, .facts, .table-wrap, .ladder, .empty, .notice, .onb-next { border-radius: var(--r-card); }
+  .card, .thread-list, .task-list, .space-card, .event-card, .ladder {
+    border-color: rgb(36 38 32 / .06);
+    box-shadow: 0 1px 2px rgb(36 38 32 / .04), 0 8px 24px -12px rgb(36 38 32 / .18);
+  }
+  .event-mini a { border-radius: 16px; }
+  .thread-link { padding: 14px 16px; }
+  .thread + .thread, .task + .task { border-top: 0; }
+  .thread + .thread::before, .task + .task::before { content: ""; position: absolute; left: 68px; right: 16px; top: 0; height: 1px; background: var(--c-hair); }
+  .thread, .task { position: relative; }
+  .event-card { grid-template-columns: auto 1fr; padding: 14px; }
+  .space-card { padding: 16px; }
+}
+@media (max-width: 400px) { .event-card { grid-template-columns: auto 1fr; } }
+
+@media (forced-colors: active) {
+  .smark, .stype, .prio-badge, .pips-dots i, .lead { border: 1px solid CanvasText; forced-color-adjust: none; background: Canvas; color: CanvasText; }
+  .smark-gruppo { clip-path: none; border-radius: 0; }
+  .pips-dots i.on { background: CanvasText; }
+}
+.filter[aria-pressed="true"] .smark-territorio { box-shadow: inset 0 0 0 1.5px #fff; }
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.result-title { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip .schip-type { font-weight: 500; }
+.tree-row .stype { margin-left: auto; }
+.page-subtitle .schip { font-size: inherit; }
+.event-place { display: inline-flex; align-items: center; gap: 4px; color: var(--c-ink-2); }
+@media (max-width: 759px) {
+  .event-card { grid-template-columns: 1fr; gap: 6px; }
+  .event-time { justify-self: start; display: inline-flex; gap: 4px; padding: 3px 10px; border-radius: var(--r-pill); background: var(--c-sunk); font-size: .8125rem; font-weight: 700; }
+}

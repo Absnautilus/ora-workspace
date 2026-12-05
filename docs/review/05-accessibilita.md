@@ -33,7 +33,7 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | Criterio | Implementazione nel prototipo |
 |---|---|
 | 1.3.1 Info e relazioni | Landmark (`header`, `nav` etichettata, `main`), titoli gerarchici per vista, `dl` per i dati dell'oggetto, `fieldset/legend` per i gruppi di scelte, tabella con `caption`, `th scope` |
-| 1.4.1 Uso del colore | Stati con testo e icona; navigazione attiva con forma (barretta) oltre al colore; filtri con ✓ |
+| 1.4.1 Uso del colore | Stati con testo e icona; navigazione attiva con forma (barretta) oltre al colore; filtri con ✓. Tipi di spazio distinti da **forma** (quadrato, cerchio, esagono, goccia), icona ed etichetta testuale; livello territoriale con tacche più testo «Livello N di 5» per i lettori di schermo; priorità con icona e parola (Urgente, Importante, Da leggere) |
 | 1.4.3 / 1.4.11 Contrasto | Token misurati; giallo solo come superficie |
 | 1.4.10 Reflow | Layout fluido a 320px; barre non fisse con altezza utile < 480px |
 | 1.4.12 Spaziatura del testo | Nessuna altezza fissa sui contenitori di testo (da verificare manualmente con bookmarklet) |
@@ -61,6 +61,7 @@ cd prototype && npm run test:a11y && node tests/keyboard.mjs
 | A2 | Il focus sul titolo al cambio vista è programmatico: con alcuni lettori di schermo l'annuncio può essere doppio o assente | Media | Verificare con NVDA, VoiceOver e TalkBack; in alternativa annuncio in live region |
 | A3 | I risultati di ricerca sono link semplici, non una combobox con frecce: più semplice e robusto, ma richiede Tab | Bassa | Raccogliere feedback; non introdurre una combobox ARIA senza test |
 | A4 | Le «card cliccabili» usano un link esteso con `::after`: verificare la selezione del testo e la lettura con la navigazione per link | Bassa | Test manuale |
+| A6 | I segni degli spazi sono decorativi (`aria-hidden`): il tipo è sempre nell'etichetta o nel testo vicino, ma in Inbox e Agenda solo il nome è letto, non il tipo | Bassa | Valutare con utenti di lettori di schermo se aggiungere il tipo al nome accessibile |
 | A5 | Font di sistema: la resa di Android e Windows non è verificata visivamente | Bassa | Test su dispositivi reali |
 
 ## Piano di verifiche manuali (da eseguire, non ancora fatte)

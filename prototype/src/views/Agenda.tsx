@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { ObjectDetail } from '../components/ObjectDetail';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { NOW } from '../data/fixtures';
+import { SpaceChip, SpaceMark } from '../components/Space';
 import { dayLabel, myMemberships, scopeName, spaceName, timeLabel, visibleEvents } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
@@ -57,7 +58,7 @@ function AgendaList() {
         <button className="filter" aria-pressed={active.length === 0} onClick={() => setActive([])}>Tutti i miei spazi</button>
         {spaces.map((s) => (
           <button key={s.id} className="filter" aria-pressed={active.includes(s.id)} onClick={() => toggle(s.id)}>
-            {scopeName(s)}
+            <SpaceMark id={s.id} size="sm" /> {scopeName(s)}
           </button>
         ))}
         <label className="check filter-check">
@@ -95,7 +96,7 @@ function AgendaList() {
                     </span>
                     <span className="event-body">
                       <a href={href({ section: 'agenda', id: e.objectId })} className="event-title stretched">{e.obj.title}</a>
-                      <span className="event-meta">{scopeName(e.obj.homeScope)} · {e.place}</span>
+                      <span className="event-meta"><SpaceChip id={e.obj.homeScope.id} /> <span className="event-place"><Icon name="place" size={14} /> {e.place}</span></span>
                       <span className={`event-rsvp ${r === 'si' ? 'is-yes' : ''}`}>
                         {r === 'si' ? <><Icon name="check" size={14} /> Partecipi</> : r === 'forse' ? 'Forse' : r === 'no' ? 'Non partecipi' : 'Non hai risposto'}
                       </span>

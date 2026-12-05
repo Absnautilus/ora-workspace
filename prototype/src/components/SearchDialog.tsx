@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from 'react';
-import { searchAll, KIND_LABEL, objectSection, contextsOf } from '../data/selectors';
+import { SpaceMark } from './Space';
+import { SPACE_LABEL, spaceKind, searchAll, KIND_LABEL, objectSection, contextsOf } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
-import { Icon } from './Icon';
 import { Modal } from './ui';
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -49,7 +49,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
             {res.spaces.map((s) => (
               <li key={s.id}>
                 <a href={href({ section: 'spazi', id: s.id })} onClick={onClose} className="result">
-                  <span className="result-title"><Icon name="spazi" size={16} /> {s.name}</span>
+                  <span className="result-title"><SpaceMark id={s.id} size="sm" /> {s.name} <span className="schip-type">· {SPACE_LABEL[spaceKind(s.id)]}</span></span>
                 </a>
               </li>
             ))}

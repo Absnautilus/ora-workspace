@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { EmptyState, Modal, PageHeader, StateView } from '../components/ui';
 import { directory, NOW, objectMap } from '../data/fixtures';
-import { dayLabel, dueLabel, inboxThreads, INBOX_LABEL, myMemberships, myTasks, objectSection, person, spaceName, timeLabel, visibleEvents } from '../data/selectors';
+import { PriorityBadge, SpaceChip, SpaceMark } from '../components/Space';
+import { dayLabel, dueLabel, inboxThreads, INBOX_LABEL, myMemberships, myTasks, objectSection, person, PRIORITY_ORDER, spaceName, taskPriority, threadPriority, timeLabel, visibleEvents, type Priority as Level } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
 const dateFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox'; }
+interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox'; p: Level; }
 
 export function Oggi() {
   const app = useApp();
@@ -22,15 +23,15 @@ export function Oggi() {
   // Priorità: un oggetto compare una sola volta, con il motivo più urgente.
   const pri = new Map<string, Priority>();
   for (const t of tasks) {
-    if (t.due <= '2026-12-05') pri.set(t.objectId, { objectId: t.objectId, title: t.obj.title, reason: dueLabel(t.due), section: 'lavoro' });
+    if (t.due <= '2026-12-05') pri.set(t.objectId, { objectId: t.objectId, title: t.obj.title, reason: dueLabel(t.due), section: 'lavoro', p: taskPriority(t.due) });
   }
   for (const th of threads) {
     if (!pri.has(th.objectId)) {
       const k = th.kinds.find((x) => x !== 'messaggio' && x !== 'aggiornamento') ?? th.latest.kind;
-      pri.set(th.objectId, { objectId: th.objectId, title: th.obj.title, reason: `${INBOX_LABEL[k]} · ${person(th.latest.fromId).name}`, section: objectSection(th.obj) });
+      pri.set(th.objectId, { objectId: th.objectId, title: th.obj.title, reason: `${INBOX_LABEL[k]} · ${person(th.latest.fromId).name}`, section: objectSection(th.obj), p: threadPriority(th) });
     }
   }
-  const priorities = [...pri.values()];
+  const priorities = [...pri.values()].sort((a, b) => PRIORITY_ORDER.indexOf(a.p) - PRIORITY_ORDER.indexOf(b.p));
   const shown = priorities.slice(0, 3);
   const isNew = persona === 'p-giulia';
   const coordOf = directory.memberships.filter((m) => m.personId === persona && m.role === 'coordinatore' && m.status === 'attiva');
@@ -62,6 +63,7 @@ export function Oggi() {
                 {shown.map((p) => (
                   <li key={p.objectId}>
                     <a className="prio" href={href({ section: p.section, id: p.objectId })}>
+                      <PriorityBadge p={p.p} />
                       <span className="prio-title">{p.title}</span>
                       <span className="prio-reason">{p.reason}</span>
                       <Icon name="chevron" size={18} />
@@ -124,7 +126,7 @@ function Favorites() {
             return (
               <li key={id}>
                 <a className="chip" href={o ? href({ section: objectSection(o), id }) : href({ section: 'spazi', id })}>
-                  <Icon name={o ? 'star' : 'spazi'} size={16} filled={!!o} /> {o ? o.title : spaceName(id)}
+                  {o ? <><Icon name="star" size={16} filled /> {o.title}</> : <><SpaceMark id={id} size="sm" /> {spaceName(id)}</>}
                 </a>
               </li>
             );
@@ -140,7 +142,7 @@ function OperationsCard({ orgId, approvals }: { orgId: string; approvals: number
   return (
     <section className="card card-accent ops" aria-labelledby="ops-h">
       <h2 id="ops-h" className="h-section ops-title">Centro operativo</h2>
-      <p className="hint ops-org">{spaceName(orgId)}</p>
+      <p className="hint ops-org"><SpaceChip id={orgId} withType /></p>
       <ul className="stat-row">
         <li><span className="stat-num">{pending}</span> {pending === 1 ? 'iscrizione' : 'iscrizioni'} in attesa</li>
         <li><span className="stat-num">{approvals}</span> {approvals === 1 ? 'approvazione' : 'approvazioni'}</li>

@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
 import { RIGHTS } from '../auth/types';
 import { events, inbox, tasks, type TaskStatus } from '../data/fixtures';
-import { contextsOf, dayLabel, descriptionOf, dueLabel, KIND_LABEL, messagesFor, person, relative, rightOf, scopeName, timeLabel } from '../data/selectors';
+import { SpaceChip } from './Space';
+import { contextIdsOf, dayLabel, descriptionOf, dueLabel, KIND_LABEL, messagesFor, person, relative, rightOf, scopeName, timeLabel } from '../data/selectors';
 import { useApp, type Rsvp } from '../state/app';
 import { href, type Section } from '../state/router';
 import { Icon } from './Icon';
@@ -39,7 +40,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
   const ev = events.find((e) => e.objectId === id);
   const task = tasks.find((t) => t.objectId === id);
   const pendingApproval = inbox.some((i) => i.objectId === id && i.recipientId === persona && i.kind === 'richiesta') && !app.done.has(id);
-  const contexts = contextsOf(obj);
+  const contexts = contextIdsOf(obj);
   const isFav = app.favorites.includes(id);
 
   return (
@@ -47,7 +48,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
       <PageHeader
         title={obj.title}
         back={back}
-        subtitle={<><span className="kind">{KIND_LABEL[obj.kind]}</span> · {scopeName(obj.homeScope)}</>}
+        subtitle={<><span className="kind">{KIND_LABEL[obj.kind]}</span> · <SpaceChip id={obj.homeScope.id} /></>}
         actions={
           <>
             <button
@@ -95,7 +96,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
         )}
         <div>
           <dt><Icon name="spazi" size={18} /> Appare in</dt>
-          <dd>{contexts.join(' · ')}<span className="hint block">Un unico contenuto: le modifiche si vedono ovunque.</span></dd>
+          <dd><span className="schip-list">{contexts.map((c) => <span key={c.id}><SpaceChip id={c.id} />{c.withDescendants && <span className="schip-type"> e sotto-livelli</span>}</span>)}</span><span className="hint block">Un unico contenuto: le modifiche si vedono ovunque.</span></dd>
         </div>
         <div>
           <dt><Icon name="lock" size={18} /> Il tuo accesso</dt>

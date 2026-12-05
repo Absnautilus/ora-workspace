@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { ancestorsOf, can } from '../auth/engine';
-import type { Org } from '../auth/types';
 import { Icon } from '../components/Icon';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { aggregates, directory as dir, NOW, SUPPRESSION_THRESHOLD } from '../data/fixtures';
 import { dayLabel, group, myMemberships, objectSection, org, person, spaceName, timeLabel, visibleEvents, KIND_LABEL } from '../data/selectors';
+import { LevelPips, SpaceMark, SpaceTypeLabel } from '../components/Space';
+import { levelOf, SPACE_LABEL, spaceKind } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
-const LEVEL: Record<Org['level'], string> = {
-  nazionale: 'Nazionale', regionale: 'Regionale', provinciale: 'Provinciale', comunale: 'Comunale', circolo: 'Circolo',
-};
 const ROLE: Record<string, string> = {
   iscritto: 'Iscritto/a', volontario: 'Volontario/a', collaboratore: 'Collabora', coordinatore: 'Coordina', amministratore: 'Amministra',
 };
@@ -19,6 +17,13 @@ export function Spazi({ id, tab }: { id?: string; tab?: string }) {
   if (id) return <SpacePage id={id} tab={tab} />;
   return <SpaziHome />;
 }
+
+const SECTIONS = [
+  { id: 'territorio', title: 'Territorio', hint: 'La struttura: dal nazionale al comunale. Le tacche indicano il livello (1 nazionale … 5 circolo).', match: (k: string) => ['nazionale', 'regionale', 'provinciale', 'comunale'].includes(k) },
+  { id: 'circoli', title: 'Circoli', hint: 'La tua sede locale, dove si fa attività sul territorio.', match: (k: string) => k === 'circolo' },
+  { id: 'gruppi', title: 'Gruppi', hint: 'Tematici e stabili, aperti a persone di territori diversi.', match: (k: string) => k === 'gruppo' },
+  { id: 'progetti', title: 'Progetti', hint: 'Trasversali e a termine, con un obiettivo e una scadenza.', match: (k: string) => k === 'progetto' },
+];
 
 function SpaziHome() {
   const app = useApp();
@@ -29,21 +34,33 @@ function SpaziHome() {
       <StateView label="i tuoi spazi" isEmpty={mine.length === 0} empty={<EmptyState title="Non fai ancora parte di nessuno spazio"><p>Esplora la rete qui sotto e chiedi di partecipare.</p></EmptyState>}>
         <section aria-labelledby="mine-h" className="block">
           <h2 id="mine-h" className="h-section">I miei spazi</h2>
-          <ul className="space-grid">
-            {mine.map((m) => {
-              const o = m.scope.type === 'org' ? org(m.scope.id) : undefined;
-              const g = m.scope.type === 'group' ? group(m.scope.id) : undefined;
-              const path = o ? ancestorsOf(dir, o.id).reverse().map((x) => org(x)!.name).join(' › ') : `Ospitato da ${spaceName(g!.hostOrgId)}`;
-              return (
-                <li key={m.scope.id} className="space-card">
-                  <span className="space-kind">{o ? LEVEL[o.level] : g!.kind === 'progetto' ? 'Progetto' : 'Gruppo'}</span>
-                  <a className="space-name stretched" href={href({ section: 'spazi', id: m.scope.id })}>{spaceName(m.scope.id)}</a>
-                  <span className="space-path">{path}</span>
-                  <span className="space-role"><Icon name={`ruolo-${m.role}`} size={14} />{ROLE[m.role]}</span>
-                </li>
-              );
-            })}
-          </ul>
+          {SECTIONS.map((sec) => {
+            const items = mine.filter((m) => sec.match(spaceKind(m.scope.id)))
+              .sort((a, b) => (levelOf(a.scope.id) ?? 9) - (levelOf(b.scope.id) ?? 9));
+            if (items.length === 0) return null;
+            return (
+              <section key={sec.id} className="space-section" aria-labelledby={`ss-${sec.id}`}>
+                <h3 id={`ss-${sec.id}`} className="space-section-h">{sec.title} <span className="count">{items.length}</span></h3>
+                <p className="hint space-section-hint">{sec.hint}</p>
+                <ul className="space-grid">
+                  {items.map((m) => {
+                    const o = m.scope.type === 'org' ? org(m.scope.id) : undefined;
+                    const g = m.scope.type === 'group' ? group(m.scope.id) : undefined;
+                    const path = o ? ancestorsOf(dir, o.id).reverse().map((x) => org(x)!.name).join(' › ') : `Ospitato da ${spaceName(g!.hostOrgId)}`;
+                    return (
+                      <li key={m.scope.id} className="space-card">
+                        <SpaceMark id={m.scope.id} />
+                        <span className="space-top"><SpaceTypeLabel id={m.scope.id} /><LevelPips id={m.scope.id} /></span>
+                        <a className="space-name stretched" href={href({ section: 'spazi', id: m.scope.id })}>{spaceName(m.scope.id)}</a>
+                        <span className="space-path">{path}</span>
+                        <span className="space-role"><Icon name={`ruolo-${m.role}`} size={14} />{ROLE[m.role]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </section>
       </StateView>
       <Explore />
@@ -71,8 +88,9 @@ function Explore() {
                     <Icon name="chevron" size={18} /><span className="sr-only">{isOpen ? 'Comprimi' : 'Espandi'} {o.name}</span>
                   </button>
                 ) : <span className="tree-spacer" aria-hidden="true" />}
+                <SpaceMark id={o.id} size="sm" />
                 <a href={href({ section: 'spazi', id: o.id })}>{o.name}</a>
-                <span className="tree-level">{LEVEL[o.level]}</span>
+                <SpaceTypeLabel id={o.id} />
               </div>
               {hasKids && isOpen && render(o.id, depth + 1)}
             </li>
@@ -88,9 +106,27 @@ function Explore() {
       {render(null, 0)}
       <h3 className="h-small">Gruppi e progetti trasversali</h3>
       <ul className="chips">
-        {dir.groups.map((g) => <li key={g.id}><a className="chip" href={href({ section: 'spazi', id: g.id })}><Icon name="users" size={16} /> {g.name}</a></li>)}
+        {dir.groups.map((g) => <li key={g.id}><a className="chip" href={href({ section: 'spazi', id: g.id })}><SpaceMark id={g.id} size="sm" /> {g.name} <span className="schip-type">· {SPACE_LABEL[spaceKind(g.id)]}</span></a></li>)}
       </ul>
     </section>
+  );
+}
+
+/** Scala dei livelli: dove si colloca lo spazio nella gerarchia, con link ai livelli superiori. */
+function Ladder({ id }: { id: string }) {
+  const chain = [...ancestorsOf(dir, id).reverse(), id];
+  return (
+    <nav aria-label="Livelli territoriali">
+      <ol className="ladder">
+        {chain.map((x, i) => (
+          <li key={x} style={{ '--i': i } as React.CSSProperties}>
+            <SpaceMark id={x} size="sm" />
+            {x === id ? <span className="is-here" aria-current="page">{spaceName(x)}</span> : <a href={href({ section: 'spazi', id: x })}>{spaceName(x)}</a>}
+            <span className="lvl"><span className="sr-only">Livello {levelOf(x)}, </span>{SPACE_LABEL[spaceKind(x)]}</span>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -112,13 +148,19 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
       <PageHeader
         title={spaceName(id)}
         back={{ href: href({ section: 'spazi' }), label: 'Spazi' }}
-        subtitle={<>{o ? LEVEL[o.level] : g!.kind === 'progetto' ? 'Progetto' : 'Gruppo'}{path.length > 0 && <> · {path.join(' › ')}</>}</>}
+        subtitle={g ? path[0] : undefined}
         actions={
           <button className="btn btn-secondary" aria-pressed={isFav} onClick={() => { app.toggleFavorite(id); app.notify(isFav ? 'Rimosso dai preferiti.' : 'Aggiunto ai preferiti.'); }}>
             <Icon name="star" filled={isFav} /> {isFav ? 'Nei preferiti' : 'Preferito'}
           </button>
         }
       />
+      <div className="space-hero">
+        <SpaceMark id={id} size="lg" />
+        <SpaceTypeLabel id={id} />
+        <LevelPips id={id} />
+      </div>
+      {o && o.parentId && <Ladder id={id} />}
       {isCoord && (
         <nav className="subnav" aria-label={`Sezioni di ${spaceName(id)}`}>
           <a href={href({ section: 'spazi', id })} aria-current={current === 'panoramica' ? 'page' : undefined}>Panoramica</a>

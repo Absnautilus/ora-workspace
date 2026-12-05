@@ -123,3 +123,51 @@ export function objectSection(o: SharedObject): 'agenda' | 'lavoro' {
 
 import { descriptions } from './fixtures';
 export const descriptionOf = (id: string) => descriptions[id] ?? '';
+
+// ——— Tipi di spazio e livelli ———
+export type SpaceKind = 'nazionale' | 'regionale' | 'provinciale' | 'comunale' | 'circolo' | 'gruppo' | 'progetto';
+export const LEVELS = ['nazionale', 'regionale', 'provinciale', 'comunale', 'circolo'] as const;
+export const SPACE_LABEL: Record<SpaceKind, string> = {
+  nazionale: 'Nazionale', regionale: 'Regionale', provinciale: 'Provinciale', comunale: 'Comunale',
+  circolo: 'Circolo', gruppo: 'Gruppo', progetto: 'Progetto',
+};
+export function spaceKind(id: string): SpaceKind {
+  const o = org(id);
+  if (o) return o.level;
+  return group(id)?.kind === 'progetto' ? 'progetto' : 'gruppo';
+}
+/** 1 = nazionale … 5 = circolo; null per gruppi e progetti (trasversali). */
+export function levelOf(id: string): number | null {
+  const o = org(id);
+  return o ? LEVELS.indexOf(o.level) + 1 : null;
+}
+
+// ——— Priorità: tre livelli, stessa regola ovunque ———
+export type Priority = 'urgente' | 'da_fare' | 'da_leggere';
+export const PRIORITY_ORDER: Priority[] = ['urgente', 'da_fare', 'da_leggere'];
+export const PRIORITY_LABEL: Record<Priority, string> = { urgente: 'Urgente', da_fare: 'Importante', da_leggere: 'Da leggere' };
+export const PRIORITY_HELP: Record<Priority, string> = {
+  urgente: 'Scade oggi o aspetta una tua decisione',
+  da_fare: 'Ti hanno menzionato, assegnato o invitato, o scade entro 3 giorni',
+  da_leggere: 'Messaggi e aggiornamenti',
+};
+export function threadPriority(t: Thread, dueToday = (_id: string) => false): Priority {
+  if (t.kinds.includes('richiesta') || dueToday(t.objectId)) return 'urgente';
+  if (t.needsAction) return 'da_fare';
+  return 'da_leggere';
+}
+export function taskPriority(due: string, today = '2026-12-04'): Priority {
+  if (due <= today) return 'urgente';
+  const d = (new Date(due).getTime() - new Date(today).getTime()) / 86400000;
+  return d <= 3 ? 'da_fare' : 'da_leggere';
+}
+
+/** Come contextsOf, ma con gli id per mostrare il segno di ciascuno spazio. */
+export function contextIdsOf(o: SharedObject): { id: string; withDescendants: boolean }[] {
+  const out = [{ id: o.homeScope.id, withDescendants: false }];
+  for (const g of o.grants) {
+    if (g.subject.type === 'person' || out.some((x) => x.id === g.subject.id)) continue;
+    out.push({ id: g.subject.id, withDescendants: g.subject.type === 'org' && !!g.subject.includeDescendants });
+  }
+  return out;
+}

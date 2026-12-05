@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { ObjectDetail } from '../components/ObjectDetail';
 import { Avatar, EmptyState, PageHeader, StateView } from '../components/ui';
-import { inboxThreads, INBOX_LABEL, KIND_LABEL, person, relative } from '../data/selectors';
+import { PriorityBadge, SpaceChip } from '../components/Space';
+import { inboxThreads, INBOX_LABEL, KIND_LABEL, myTasks, person, PRIORITY_HELP, PRIORITY_ORDER, relative, threadPriority, type Thread } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -22,6 +23,8 @@ export function Inbox({ id }: { id?: string }) {
     tutto: threads.length,
     fatto: threads.filter((t) => app.done.has(t.objectId)).length,
   };
+  const dueToday = new Set(myTasks(app.persona, app.objects).filter((t) => t.due <= '2026-12-04' && app.taskStatus(t.objectId) !== 'fatto').map((t) => t.objectId));
+  const prio = (t: Thread) => threadPriority(t, (oid) => dueToday.has(oid));
   const list = threads.filter((t) => (filter === 'tutto' ? true : filter === 'fatto' ? app.done.has(t.objectId) : !app.done.has(t.objectId)));
 
   return (
@@ -48,43 +51,24 @@ export function Inbox({ id }: { id?: string }) {
             )
           }
         >
-          <ul className="thread-list">
-            {list.map((t) => {
-              const isDone = app.done.has(t.objectId);
-              const extra = t.entries.length - 1;
+          {filter === 'fatto' ? (
+            <ThreadList list={list} current={id} />
+          ) : (
+            PRIORITY_ORDER.map((p) => {
+              const items = list.filter((t) => prio(t) === p);
+              if (items.length === 0) return null;
               return (
-                <li key={t.objectId} className={`thread ${t.objectId === id ? 'thread-current' : ''}`}>
-                  <a className="thread-link" href={href({ section: 'inbox', id: t.objectId })} aria-current={t.objectId === id ? 'true' : undefined}>
-                    <Avatar id={t.latest.fromId} />
-                    <span className="thread-main">
-                      <span className="thread-top">
-                        <span className="thread-title">{t.obj.title}</span>
-                        <time className="thread-time" dateTime={t.latest.at}>{relative(t.latest.at)}</time>
-                      </span>
-                      <span className="thread-kind">
-                        {t.needsAction && !isDone && <span className="tag tag-action"><Icon name="action" size={12} />Azione richiesta</span>}
-                        {t.kinds.map((k) => INBOX_LABEL[k]).join(' · ')} · {KIND_LABEL[t.obj.kind]}
-                      </span>
-                      <span className="thread-text">
-                        <strong>{person(t.latest.fromId).name}:</strong> {t.latest.text}
-                        {extra > 0 && <span className="thread-extra"> (+{extra} {extra === 1 ? 'altro' : 'altri'})</span>}
-                      </span>
-                    </span>
-                  </a>
-                  <button
-                    className="btn btn-ghost btn-small thread-done"
-                    onClick={() => {
-                      app.toggleDone(t.objectId);
-                      app.notify(isDone ? 'Riportato tra gli elementi da gestire.' : 'Segnato come fatto.', () => app.toggleDone(t.objectId));
-                    }}
-                  >
-                    <Icon name={isDone ? 'back' : 'check'} size={16} />
-                    {isDone ? 'Riapri' : 'Fatto'}<span className="sr-only">: {t.obj.title}</span>
-                  </button>
-                </li>
+                <section key={p} className={`prio-group prio-group-${p}`} aria-labelledby={`pg-${p}`}>
+                  <h2 id={`pg-${p}`} className="prio-group-h">
+                    <PriorityBadge p={p} />
+                    <span className="count">{items.length}</span>
+                    <span className="hint">{PRIORITY_HELP[p]}</span>
+                  </h2>
+                  <ThreadList list={items} current={id} />
+                </section>
               );
-            })}
-          </ul>
+            })
+          )}
         </StateView>
       </div>
       {id && (
@@ -93,5 +77,48 @@ export function Inbox({ id }: { id?: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+function ThreadList({ list, current }: { list: Thread[]; current?: string }) {
+  const app = useApp();
+  return (
+    <ul className="thread-list">
+      {list.map((t) => {
+        const isDone = app.done.has(t.objectId);
+        const extra = t.entries.length - 1;
+        return (
+          <li key={t.objectId} className={`thread ${t.objectId === current ? 'thread-current' : ''}`}>
+            <a className="thread-link" href={href({ section: 'inbox', id: t.objectId })} aria-current={t.objectId === current ? 'true' : undefined}>
+              <Avatar id={t.latest.fromId} />
+              <span className="thread-main">
+                <span className="thread-top">
+                  <span className="thread-title">{t.obj.title}</span>
+                  <time className="thread-time" dateTime={t.latest.at}>{relative(t.latest.at)}</time>
+                </span>
+                <span className="thread-kind">
+                  <SpaceChip id={t.obj.homeScope.id} />
+                  <span>{t.kinds.map((k) => INBOX_LABEL[k]).join(' · ')} · {KIND_LABEL[t.obj.kind]}</span>
+                </span>
+                <span className="thread-text">
+                  <strong>{person(t.latest.fromId).name}:</strong> {t.latest.text}
+                  {extra > 0 && <span className="thread-extra"> (+{extra} {extra === 1 ? 'altro' : 'altri'})</span>}
+                </span>
+              </span>
+            </a>
+            <button
+              className="btn btn-ghost btn-small thread-done"
+              onClick={() => {
+                app.toggleDone(t.objectId);
+                app.notify(isDone ? 'Riportato tra gli elementi da gestire.' : 'Segnato come fatto.', () => app.toggleDone(t.objectId));
+              }}
+            >
+              <Icon name={isDone ? 'back' : 'check'} size={16} />
+              {isDone ? 'Riapri' : 'Fatto'}<span className="sr-only">: {t.obj.title}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

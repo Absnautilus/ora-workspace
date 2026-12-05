@@ -2,7 +2,8 @@ import { Icon } from '../components/Icon';
 import { ObjectDetail } from '../components/ObjectDetail';
 import { EmptyState, PageHeader, StateView, StatusBadge } from '../components/ui';
 import { inbox } from '../data/fixtures';
-import { dueLabel, myMemberships, myTasks, person, scopeName } from '../data/selectors';
+import { PriorityBadge, SpaceChip, SpaceMark } from '../components/Space';
+import { dueLabel, myMemberships, myTasks, person, scopeName, taskPriority } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -39,10 +40,11 @@ function LavoroList() {
             <h2 id="appr-h" className="h-section">Approvazioni da decidere <span className="count">{approvals.length}</span></h2>
             <ul className="task-list">
               {approvals.map((a) => (
-                <li key={a.id} className="task">
+                <li key={a.id} className="task has-lead">
+                  <span className="lead" aria-hidden="true"><Icon name={`kind-${app.objects.get(a.objectId)!.kind}`} size={20} /></span>
                   <a href={href({ section: 'lavoro', id: a.objectId })} className="task-title stretched">{app.objects.get(a.objectId)!.title}</a>
-                  <span className="task-meta">Richiesta da {person(a.fromId).name}</span>
-                  <span className="tag tag-action"><Icon name="action" size={12} />Azione richiesta</span>
+                  <span className="task-meta"><SpaceChip id={app.objects.get(a.objectId)!.homeScope.id} /> <span>Richiesta da {person(a.fromId).name}</span></span>
+                  <PriorityBadge p="urgente" />
                 </li>
               ))}
             </ul>
@@ -56,9 +58,10 @@ function LavoroList() {
           ) : (
             <ul className="task-list">
               {open.map((t) => (
-                <li key={t.objectId} className="task">
+                <li key={t.objectId} className="task has-lead">
+                  <span className="lead" aria-hidden="true"><Icon name={`kind-${t.obj.kind}`} size={20} /></span>
                   <a href={href({ section: 'lavoro', id: t.objectId })} className="task-title stretched">{t.obj.title}</a>
-                  <span className="task-meta">{scopeName(t.obj.homeScope)} · <span className={t.due <= '2026-12-04' ? 'due-urgent' : ''}>{t.due <= '2026-12-04' && <Icon name="alert" size={14} />} {dueLabel(t.due)}</span></span>
+                  <span className="task-meta"><SpaceChip id={t.obj.homeScope.id} /> {taskPriority(t.due) !== 'da_leggere' && <PriorityBadge p={taskPriority(t.due)} />} <span>{dueLabel(t.due)}</span></span>
                   <StatusBadge status={app.taskStatus(t.objectId)} />
                 </li>
               ))}
@@ -84,7 +87,7 @@ function LavoroList() {
             <h2 id="grp-h" className="h-section">Gruppi e progetti</h2>
             <ul className="chips">
               {groups.map((g) => (
-                <li key={g.scope.id}><a className="chip" href={href({ section: 'spazi', id: g.scope.id })}><Icon name="users" size={16} /> {scopeName(g.scope)}</a></li>
+                <li key={g.scope.id}><a className="chip" href={href({ section: 'spazi', id: g.scope.id })}><SpaceMark id={g.scope.id} size="sm" /> {scopeName(g.scope)}</a></li>
               ))}
             </ul>
           </section>

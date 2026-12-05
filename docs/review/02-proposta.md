@@ -74,6 +74,22 @@ Il motore (`prototype/src/auth/engine.ts`) è una **simulazione** per spiegare l
 - **Movimento:** transizioni brevi solo con `prefers-reduced-motion: no-preference`.
 - **Contrasto forzato:** regole `forced-colors` per mantenere distinguibili gli stati.
 
+### Identità degli spazi, livelli e priorità (v2.2)
+
+Problema emerso dalla revisione: circoli, gruppi e progetti apparivano tutti come testo uguale, i livelli territoriali non si leggevano e le priorità si riducevano a un'unica etichetta «Azione richiesta».
+
+| Tipo | Segno | Colore | Significato |
+|---|---|---|---|
+| Territoriale (nazionale → comunale) | Quadrato arrotondato, icona istituzione | Carbone | La struttura; affiancato da **5 tacche di livello** |
+| Circolo | Cerchio, icona casa | Giallo con bordo carbone | La sede locale (livello 5) |
+| Gruppo | Esagono, icona persone | Blu #1F4E8C | Tematico e stabile, **trasversale** |
+| Progetto | Goccia/etichetta, icona razzo | Viola #4F3A8F | Trasversale e a termine |
+
+- Il segno compare ovunque c'è un contesto: Inbox, Agenda (anche nei filtri), Lavoro, dettaglio («Appare in»), ricerca, preferiti, albero della rete.
+- In *Spazi* i miei spazi sono divisi in **Territorio / Circoli / Gruppi / Progetti**, ordinati per livello. La pagina di uno spazio mostra la **scala dei livelli** con link a quelli superiori.
+- **Priorità a tre livelli, stessa regola ovunque:** *Urgente* (scade oggi o aspetta una tua decisione), *Importante* (menzione, assegnazione, invito o scadenza entro 3 giorni), *Da leggere*. L'Inbox è raggruppata in queste sezioni con titolo, conteggio e spiegazione; *Oggi* e *Lavoro* usano gli stessi badge. «Importante» evita il conflitto con lo stato dell'attività «Da fare».
+- **Card mobile:** raggio 20px, ombra morbida a due livelli, separatori interni rientrati, tessera iniziale con l'icona del tipo di contenuto, orario degli eventi in pillola sopra il titolo.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

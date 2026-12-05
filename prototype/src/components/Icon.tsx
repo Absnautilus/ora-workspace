@@ -1,5 +1,5 @@
 import {
-  BellDot, Trash2, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
+  BellDot, Trash2, Eye, FileText, MessagesSquare, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Clock, Info, Inbox, Lock, MapPin, Orbit, Plus,
   RotateCcw, Search, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, Sun, TriangleAlert, Users, X, type LucideIcon,
 } from 'lucide-react';
@@ -31,6 +31,12 @@ const ICONS: Record<string, LucideIcon> = {
   undo: RotateCcw,
   send: SendHorizontal,
   trash: Trash2,
+  eye: Eye,
+  'kind-documento': FileText,
+  'kind-discussione': MessagesSquare,
+  'kind-attivita': SquareCheckBig,
+  'kind-evento': CalendarDays,
+  'kind-progetto': Orbit,
   action: BellDot,
   demo: FlaskConical,
   'ruolo-coordinatore': ShieldCheck,
