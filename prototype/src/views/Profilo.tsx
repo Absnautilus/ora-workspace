@@ -6,6 +6,7 @@ import { SpaceChip, SpaceMark } from '../components/Space';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { directory as dir } from '../data/fixtures';
 import { hostOf, parseLink, person, ROLE_LABEL, serviceNameOf, spaceName } from '../data/selectors';
+import { MieiDati } from './MieiDati';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -34,6 +35,7 @@ const emailOf = (id: string) => `${person(id).name.toLowerCase().replace(/[^a-z 
 
 export function Profilo({ id }: { id?: string }) {
   const app = useApp();
+  if (id === 'dati') return <MieiDati />;
   if (id && id !== app.persona) return <OtherProfile id={id} />;
   return <MyProfile key={app.persona} />;
 }
@@ -364,6 +366,11 @@ function MyProfile() {
               </ul>
             </section>
 
+            <a className="helper-callout" href={href({ section: 'profilo', id: 'dati' })}>
+              <span className="helper-callout-icon" aria-hidden="true"><Icon name="lock" size={20} /></span>
+              <span><strong>I tuoi dati</strong><span className="hint block">Cosa conserviamo e perché, scarica una copia, cancella l’account.</span></span>
+              <Icon name="chevron" size={18} />
+            </a>
             <p className="privacy-note"><Icon name="lock" size={16} /> Non chiediamo né mostriamo opinioni politiche, appartenenze ad altre organizzazioni o dati sanitari. Le statistiche usano solo dati aggregati, mai il tuo profilo.</p>
           </div>
 

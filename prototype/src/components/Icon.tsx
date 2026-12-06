@@ -1,5 +1,5 @@
 import {
-  BellDot, Bell, Trash2, Eye, FileText, MessagesSquare, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
+  BellDot, Bell, Download, Trash2, Eye, FileText, MessagesSquare, FlaskConical, Handshake, HeartHandshake, ShieldCheck, UserRound,
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Clock, Info, Inbox, Lock, MapPin, Orbit, Plus,
   RotateCcw, Search, LogIn, LogOut, Zap, Repeat2, Package, Link2, Unlink2, Mail, Network, Minus, Workflow, SendHorizontal, Share2, SlidersHorizontal, SquareCheckBig, Star, FolderOpen, AtSign, Video, ClipboardList, MessageCircle, Globe, ExternalLink, Copy, Phone, Sun, TriangleAlert, Users, X, type LucideIcon,
 } from 'lucide-react';
@@ -25,6 +25,7 @@ const ICONS: Record<string, LucideIcon> = {
   users: Users,
   plus: Plus,
   bell: Bell,
+  download: Download,
   lock: Lock,
   dot: CircleDot,
   info: Info,

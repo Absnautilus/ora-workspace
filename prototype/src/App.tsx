@@ -13,6 +13,7 @@ import { Agenda } from './views/Agenda';
 import { Inbox } from './views/Inbox';
 import { Lavoro } from './views/Lavoro';
 import { Oggi } from './views/Oggi';
+import { DeletionPending } from './views/MieiDati';
 import { Profilo } from './views/Profilo';
 import { Spazi } from './views/Spazi';
 
@@ -106,6 +107,7 @@ export function App() {
       </nav>
 
       <main id="main" tabIndex={-1}>
+        {(route.section === 'oggi' || (route.section === 'profilo' && !route.id)) && <DeletionPending />}
         {route.section === 'oggi' && <Oggi />}
         {route.section === 'inbox' && <Inbox id={route.id} />}
         {route.section === 'agenda' && <Agenda id={route.id} />}

@@ -240,6 +240,24 @@ Alternative scartate:
 - mettere tutto in *Gestione*: la pagina diventava troppo lunga e mescolava azioni e spiegazioni;
 - un registro globale per chi coordina un livello alto: sarebbe una sorveglianza dall'alto, contraria al modello senza eredità.
 
+**I tuoi dati (B-29).** Dal profilo, un collegamento porta a una pagina con tre parti, in ordine di frequenza: capire, scaricare, cancellare. L'azione irreversibile sta per ultima.
+- **Cosa conserviamo e perché.** Tre frasi in chiaro sono sempre visibili, il resto si apre su richiesta (informativa a livelli):
+  - in breve: cosa conserviamo, statistiche solo aggregate, niente profilazione né tracciamento;
+  - nel dettaglio: una tabella *dato · perché · chi lo vede · per quanto* e i diritti, ciascuno con il punto in cui esercitarlo.
+
+  Titolare del trattamento, responsabile della protezione dei dati (DPO) e basi giuridiche sono segnalati apertamente come **bozza** da completare: non fingiamo un'informativa che non c'è.
+- **Scarica una copia.** Prima di scaricare si vede cosa contiene, con un conteggio per sezione. Due formati: una pagina da leggere o stampare, oppure JSON per portare i dati a un altro servizio (portabilità). Durante la preparazione c'è uno stato visibile; a file pronto il focus va al link per scaricarlo. La copia contiene i dati **della persona**: gli accessi personali di altre persone diventano «un'altra persona».
+- **Cancella l'account.**
+  - 30 giorni per ripensarci, durante i quali tutto funziona e l'annullamento è a un tocco. Un avviso compare in *Oggi* e nel profilo.
+  - Prima di confermare si vede cosa si cancella (profilo, appartenenze, bozze private) e cosa resta senza nome: i messaggi, firmati «Persona che ha lasciato ORA!», e i contenuti condivisi, che passano a chi coordina lo spazio. Così le discussioni restano comprensibili e il lavoro comune non si perde.
+  - Chi coordina uno spazio **da solo** non può cancellarsi finché non passa il coordinamento: lo spazio resterebbe senza nessuno che risponde. Il passaggio guidato è B-31.
+  - Per confermare basta una casella, senza dover digitare una frase: meno fatica, stessa intenzionalità, perché c'è comunque il periodo di ripensamento.
+
+Alternative scartate:
+- cancellare subito: irreversibile per un errore;
+- cancellare anche i contributi condivisi: romperebbe discussioni e attività di altre persone;
+- un'esportazione «tutto ciò che vedi»: includerebbe dati di altre persone.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

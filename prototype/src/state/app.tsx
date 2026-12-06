@@ -3,6 +3,8 @@ import type { Grant, JoinPolicy, LinkItem, Profile, Role, SharedObject } from '.
 import { descriptions, directory, events, favoritesByPerson, links as baseLinks, messages, profiles as baseProfiles, objectMap as baseObjects, tasks, type TaskStatus } from '../data/fixtures';
 import type { CreatableKind } from '../auth/engine';
 import { auditSeed, type AuditEntry } from '../data/audit';
+import { addDays, COOLING_OFF_DAYS } from '../data/myData';
+import { NOW } from '../data/fixtures';
 
 /* ——— Frasi del registro: scritte al momento, così restano vere anche se poi i nomi cambiano ——— */
 const nameOf = (id: string) => directory.orgs.find((o) => o.id === id)?.name ?? directory.groups.find((g) => g.id === id)?.name ?? directory.people.find((p) => p.id === id)?.name ?? id;
@@ -97,6 +99,10 @@ interface AppState {
   restoreMembership: (m: import('../auth/types').Membership) => void;
   /** Registro delle modifiche ai permessi: si aggiunge, non si modifica né si cancella. */
   audit: AuditEntry[];
+  /** Richiesta di cancellazione dell'account, con periodo di ripensamento (B-29). */
+  deletion: { requestedAt: string; scheduledFor: string } | undefined;
+  requestDeletion: () => void;
+  cancelDeletion: () => void;
   /** Creazione (B-17): un solo dialogo, aperto da ovunque con il contesto di partenza. */
   createRequest: CreateRequest | null;
   openCreate: (r?: CreateRequest) => void;
@@ -143,6 +149,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const bump = useCallback(() => setRev((r) => r + 1), []);
   const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>(auditSeed);
+  const [deletions, setDeletions] = useState<Record<string, { requestedAt: string; scheduledFor: string } | undefined>>({});
   // Le azioni «Annulla» vengono chiamate più tardi: leggono lo stato attuale, non quello del momento in cui sono nate.
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
@@ -333,6 +340,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         bump();
       },
       audit,
+      deletion: deletions[persona],
+      requestDeletion: () => setDeletions((x) => ({ ...x, [persona]: { requestedAt: NOW.toISOString(), scheduledFor: addDays(NOW.toISOString(), COOLING_OFF_DAYS) } })),
+      cancelDeletion: () => setDeletions((x) => ({ ...x, [persona]: undefined })),
       createRequest,
       openCreate: (r = {}) => setCreateRequest(r),
       closeCreate: () => setCreateRequest(null),
@@ -360,7 +370,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setObjects((m) => { const n = new Map(m); n.delete(id); return n; });
       },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest, audit, log]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest, audit, log, deletions]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

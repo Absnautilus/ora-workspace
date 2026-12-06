@@ -1200,3 +1200,28 @@ html:has(.save-bar.is-dirty) { scroll-padding-bottom: calc(var(--nav-h) + var(--
 .access-panel .h-small { margin: var(--s4) 0 var(--s2); }
 .ia-open { margin-top: var(--s2); }
 .access-panel[open] > summary .icon { transform: none; }
+
+/* ===== v3.1 — I tuoi dati (B-29) ===== */
+.btn-danger { background: var(--bad); color: #fff; border: 0; }
+.btn-danger:hover { filter: brightness(.92); }
+.tag-draft { display: inline-flex; padding: 1px 8px; border-radius: var(--r-pill); font-size: .75rem; font-weight: 700; background: var(--warn-bg); border: 1px solid #efd9a8; color: var(--c-ink); }
+.data-promises { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: 8px; }
+.data-promises li { display: flex; gap: 8px; align-items: flex-start; }
+.data-promises .icon { flex: none; margin-top: 4px; }
+.rights { margin: 0 0 var(--s3); padding-left: 1.2em; display: grid; gap: 4px; }
+.placeholder-note { display: flex; gap: 8px; align-items: flex-start; margin: var(--s3) 0 0; }
+.placeholder-note .icon { flex: none; margin-top: 3px; }
+.data-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
+.data-counts div { padding: 10px 12px; border: 1px solid var(--c-hair); border-radius: var(--r-lg); background: var(--c-surface); }
+.data-counts dt { font-size: .8125rem; color: var(--c-ink-2); }
+.data-counts dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.impact-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: var(--s3) 0; }
+@media (min-width: 720px) { .impact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.impact-grid > div { padding: var(--s3) var(--s4); border: 1px solid var(--c-hair); border-radius: var(--r-lg); background: var(--c-surface); }
+.impact-grid .h-small { display: flex; gap: 6px; align-items: center; margin: 0 0 var(--s2); }
+.impact-grid ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.danger-card { border-color: #e8c4bf; }
+.deletion-banner { margin-bottom: var(--s4); }
+.form-card + .form-card { margin-top: var(--s4); }
+.confirm-field { margin: var(--s3) 0; }
+.form-card [role="status"] { overflow-wrap: anywhere; }

@@ -190,6 +190,27 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   ok(await page.getByRole('button', { name: 'Regole', exact: true }).getAttribute('aria-pressed') === 'true' && await page.locator('.audit-list li').count() === 2, `${tag} accessi: il filtro del registro è un pulsante con stato`);
   ok(await page.locator('.audit-list button, .audit-list [contenteditable]').count() === 0, `${tag} accessi: il registro è in sola lettura`);
 
+  // I tuoi dati (B-29): dal profilo, solo tastiera
+  await page.goto(`${BASE}?persona=p-marco#/profilo`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByRole('link', { name: /^I tuoi dati/ }).press('Enter');
+  await page.waitForSelector('.data-counts');
+  await settle(page);
+  ok((await active(page)).text === 'I tuoi dati', `${tag} dati: il link del profilo porta alla pagina e al suo titolo`);
+  await page.getByRole('button', { name: 'Prepara il file' }).press('Enter');
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('download'));
+  ok(true, `${tag} dati: a file pronto il focus va al link per scaricarlo`);
+  await page.getByRole('button', { name: 'Richiedi la cancellazione' }).press('Enter');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('type') === 'checkbox');
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid')) === 'true', `${tag} dati: senza conferma il focus va alla casella, con l’errore collegato`);
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'Richiedi la cancellazione' }).press('Enter');
+  const undo = page.getByRole('button', { name: 'Annulla la cancellazione' });
+  await undo.waitFor();
+  await undo.press('Enter');
+  ok(await undo.count() === 0, `${tag} dati: la cancellazione si annulla con Invio`);
+
   // Crea (B-17): dal pulsante globale, con il contesto della pagina, solo tastiera
   await page.goto(`${BASE}?persona=p-marco#/spazi/g-ambiente`);
   await page.waitForSelector('main h1 >> visible=true');

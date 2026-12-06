@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const SHOTS = process.env.SHOTS; // cartella opzionale per gli screenshot
 const personas = ['p-giulia', 'p-marco', 'p-sara', 'p-luca'];
-const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta', '#/spazi/aiuto', '#/spazi/g-grafica/accessi', '#/spazi/prov-mi/accessi'];
+const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta', '#/spazi/aiuto', '#/spazi/g-grafica/accessi', '#/spazi/prov-mi/accessi', '#/profilo/dati'];
 const states = ['caricamento', 'errore', 'vuoto'];
 const viewports = [{ w: 320, h: 640, name: 'mobile320' }, { w: 1280, h: 800, name: 'desktop' }];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -135,6 +135,24 @@ for (const vp of viewports) {
   await page.getByText('Chi ha accesso e perché').click();
   await page.getByLabel('Persona', { exact: true }).selectOption({ label: 'Giulia Ferri' });
   await check(page, `${vp.name} contenuto: chi ha accesso e perché`);
+  // I tuoi dati (B-29): informativa aperta, file pronto, conferma mancante, cancellazione in sospeso
+  await page.goto(`${BASE}?persona=p-marco#/profilo/dati`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByText('Leggi l’informativa completa').click();
+  await page.getByRole('button', { name: 'Prepara il file' }).click();
+  await page.waitForSelector('a[download]');
+  await page.getByRole('button', { name: 'Richiedi la cancellazione' }).click();
+  await check(page, `${vp.name} dati: informativa, file pronto, conferma mancante`);
+  await page.getByLabel(/Ho capito/).check();
+  await page.getByRole('button', { name: 'Richiedi la cancellazione' }).click();
+  await page.getByRole('button', { name: 'Chiudi notifica' }).click();
+  await check(page, `${vp.name} dati: cancellazione in sospeso`);
+  await page.goto(`${BASE}?persona=p-marco#/oggi`);
+  await page.waitForSelector('.deletion-banner');
+  await check(page, `${vp.name} dati: avviso di cancellazione in Oggi`);
+  await page.goto(`${BASE}?persona=p-luca#/profilo/dati`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await check(page, `${vp.name} dati: cancellazione bloccata per chi coordina da solo`);
   // Crea (B-17): limite di ruolo, errori di convalida, contenuto creato
   await page.goto(`${BASE}?persona=p-marco#/spazi/circ-navigli`);
   await page.waitForSelector('main h1 >> visible=true');
@@ -160,7 +178,7 @@ for (const vp of viewports) {
 {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const page = await ctx.newPage();
-  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo', '#/spazi/aiuto', '#/spazi/g-grafica/accessi']) {
+  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo', '#/spazi/aiuto', '#/spazi/g-grafica/accessi', '#/profilo/dati']) {
     await page.goto(`${BASE}?persona=${r.endsWith('accessi') ? 'p-luca' : 'p-marco'}${r}`);
     await page.waitForSelector('main h1 >> visible=true');
     await check(page, `zoom400 ${r}`);
