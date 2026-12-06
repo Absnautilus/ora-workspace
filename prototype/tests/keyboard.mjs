@@ -170,6 +170,26 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await page.keyboard.press('Enter');
   ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid')) === 'true', `${tag} profilo: il link del riepilogo porta al campo da correggere`);
 
+  // Chi ha accesso e perché (B-28): solo tastiera
+  await page.goto(`${BASE}?persona=p-luca#/spazi/g-grafica`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByRole('link', { name: 'Accessi' }).press('Enter');
+  await page.waitForSelector('.probe-panel');
+  await settle(page);
+  ok((await active(page)).tag === 'H1', `${tag} accessi: la scheda si apre e il focus va al titolo`);
+  const sel = page.getByLabel('Persona', { exact: true });
+  await sel.focus();
+  await sel.selectOption({ label: 'Irene Valli' });
+  ok(/Ha chiesto di entrare/.test(await page.locator('.probe-panel [aria-live]').innerText()), `${tag} accessi: la spiegazione compare nella regione annunciata`);
+  const sum = page.locator('.item-access summary').first();
+  await sum.focus();
+  await page.keyboard.press('Enter');
+  ok(await page.locator('.item-access details').first().evaluate((d) => d.open), `${tag} accessi: Invio apre le concessioni di un contenuto`);
+  await page.getByRole('button', { name: 'Regole', exact: true }).press('Enter');
+  ok(await page.getByRole('button', { name: 'Regole', exact: true }).getAttribute('aria-pressed') === 'true' && await page.locator('.audit-list li').count() === 2, `${tag} accessi: il filtro del registro è un pulsante con stato`);
+  ok(await page.locator('.audit-list button, .audit-list [contenteditable]').count() === 0, `${tag} accessi: il registro è in sola lettura`);
+
   // Crea (B-17): dal pulsante globale, con il contesto della pagina, solo tastiera
   await page.goto(`${BASE}?persona=p-marco#/spazi/g-ambiente`);
   await page.waitForSelector('main h1 >> visible=true');

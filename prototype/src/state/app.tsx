@@ -2,6 +2,40 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Grant, JoinPolicy, LinkItem, Profile, Role, SharedObject } from '../auth/types';
 import { descriptions, directory, events, favoritesByPerson, links as baseLinks, messages, profiles as baseProfiles, objectMap as baseObjects, tasks, type TaskStatus } from '../data/fixtures';
 import type { CreatableKind } from '../auth/engine';
+import { auditSeed, type AuditEntry } from '../data/audit';
+
+/* ——— Frasi del registro: scritte al momento, così restano vere anche se poi i nomi cambiano ——— */
+const nameOf = (id: string) => directory.orgs.find((o) => o.id === id)?.name ?? directory.groups.find((g) => g.id === id)?.name ?? directory.people.find((p) => p.id === id)?.name ?? id;
+const ROLE_NOUN: Record<Role, string> = { iscritto: 'iscritto/a', volontario: 'volontario/a', collaboratore: 'collaboratore/trice', coordinatore: 'coordinatore/trice', amministratore: 'amministratore/trice' };
+const subjKey = (g: Grant) => `${g.subject.type}:${g.subject.id}`;
+const subjLabel = (g: Grant) => `${nameOf(g.subject.id)}${g.subject.type === 'org' && g.subject.includeDescendants ? ' e i livelli sotto' : ''}`;
+/** Spazi toccati da un insieme di concessioni: quello del contenuto e quelli destinatari. */
+const grantScopes = (home: string, ...lists: Grant[][]) => [...new Set([home, ...lists.flat().filter((g) => g.subject.type !== 'person').map((g) => g.subject.id)])];
+const grantPeople = (...lists: Grant[][]) => lists.flat().filter((g) => g.subject.type === 'person').map((g) => g.subject.id);
+
+export function describeGrantChange(title: string, before: Grant[], after: Grant[]): string {
+  const b = new Map(before.map((g) => [subjKey(g), g]));
+  const a = new Map(after.map((g) => [subjKey(g), g]));
+  const parts: string[] = [];
+  for (const [k, g] of a) {
+    const old = b.get(k);
+    if (!old) parts.push(`dato «${g.right}» a ${subjLabel(g)}`);
+    else if (old.right !== g.right || subjLabel(old) !== subjLabel(g)) parts.push(`${subjLabel(old)} «${old.right}» → ${subjLabel(g)} «${g.right}»`);
+  }
+  for (const [k, g] of b) if (!a.has(k)) parts.push(`tolto l’accesso a ${subjLabel(g)}`);
+  return `ha cambiato chi vede «${title}»: ${parts.join('; ') || 'nessuna differenza'}`;
+}
+
+function describePolicy(groupId: string, before: JoinPolicy, after: JoinPolicy): string {
+  const MODE: Record<string, string> = { aperto: 'aperto', su_richiesta: 'su richiesta', su_invito: 'solo su invito' };
+  const parts: string[] = [];
+  if (before.mode !== after.mode) parts.push(`ingresso da «${MODE[before.mode]}» a «${MODE[after.mode]}»`);
+  const ids = new Set(before.rules.map((r) => r.id));
+  const now = new Set(after.rules.map((r) => r.id));
+  for (const r of after.rules) if (!ids.has(r.id)) parts.push(`aggiunta la regola da ${nameOf(r.from.id)} (${r.effect === 'automatico' ? 'ingresso automatico' : 'ingresso con un tocco'})`);
+  for (const r of before.rules) if (!now.has(r.id)) parts.push(`tolta la regola da ${nameOf(r.from.id)}`);
+  return `ha cambiato come si entra in ${nameOf(groupId)}: ${parts.join('; ') || 'nessuna differenza'}`;
+}
 
 export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara' | 'p-luca';
 export const PERSONAS: { id: PersonaId; label: string; descr: string }[] = [
@@ -61,6 +95,8 @@ interface AppState {
   respondInvite: (groupId: string, accept: boolean) => void;
   /** Ripristina esattamente una riga (per Annulla). */
   restoreMembership: (m: import('../auth/types').Membership) => void;
+  /** Registro delle modifiche ai permessi: si aggiunge, non si modifica né si cancella. */
+  audit: AuditEntry[];
   /** Creazione (B-17): un solo dialogo, aperto da ovunque con il contesto di partenza. */
   createRequest: CreateRequest | null;
   openCreate: (r?: CreateRequest) => void;
@@ -106,6 +142,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<Record<string, Profile>>(() => Object.fromEntries(baseProfiles.map((p) => [p.personId, p])));
   const bump = useCallback(() => setRev((r) => r + 1), []);
   const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>(auditSeed);
+  // Le azioni «Annulla» vengono chiamate più tardi: leggono lo stato attuale, non quello del momento in cui sono nate.
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
+  const linksRef = useRef(links);
+  linksRef.current = links;
+  const log = useCallback((e: Omit<AuditEntry, 'id' | 'at' | 'actorId'> & { actorId?: string | null }) =>
+    setAudit((x) => [...x, { actorId: e.actorId === undefined ? null : e.actorId, ...e, id: `a${Date.now().toString(36)}${x.length}`, at: new Date().toISOString() }]), []);
 
   const notify = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current);
@@ -133,13 +177,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       demoState,
       setDemoState,
       objects,
-      setGrants: (id, grants) =>
+      setGrants: (id, grants) => {
+        const o = objectsRef.current.get(id);
+        const changed = [...new Set([...o?.grants ?? [], ...grants].filter((g) => {
+          const a = o?.grants.find((x) => subjKey(x) === subjKey(g));
+          const b = grants.find((x) => subjKey(x) === subjKey(g));
+          return !a || !b || a.right !== b.right || subjLabel(a) !== subjLabel(b);
+        }).map((g) => g.subject.id))];
+        if (o) log({ actorId: persona, kind: 'condivisione', objectId: id, subjects: changed, scopeIds: grantScopes(o.homeScope.id, o.grants, grants), personId: grantPeople(o.grants, grants)[0], text: describeGrantChange(o.title, o.grants, grants) });
         setObjects((m) => {
           const n = new Map(m);
           const o = n.get(id);
           if (o) n.set(id, { ...o, grants });
           return n;
-        }),
+        });
+      },
       taskStatus: (id) => statuses[id] ?? 'da_fare',
       setTaskStatus: (id, s) => setStatuses((x) => ({ ...x, [id]: s })),
       rsvp,
@@ -171,16 +223,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId);
         if (i >= 0) ms.splice(i, 1);
         ms.push({ personId, scope: { type: 'group', id: groupId }, role, status: 'attiva' });
+        log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId,
+          text: personId === persona ? `è entrato/a in ${nameOf(groupId)} come ${ROLE_NOUN[role]}` : `ha aggiunto ${nameOf(personId)} a ${nameOf(groupId)} come ${ROLE_NOUN[role]}` });
         bump();
       },
       requestJoin: (groupId, role) => {
         directory.memberships.push({ personId: persona, scope: { type: 'group', id: groupId }, role, status: 'in_attesa' });
+        log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId: persona, text: `ha chiesto di entrare in ${nameOf(groupId)}` });
         bump();
       },
       leaveGroup: (groupId, personId = persona) => {
         const ms = directory.memberships;
         const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId);
-        if (i >= 0) ms.splice(i, 1);
+        if (i >= 0) {
+          ms.splice(i, 1);
+          log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId,
+            text: personId === persona ? `è uscito/a da ${nameOf(groupId)}` : `ha tolto ${nameOf(personId)} da ${nameOf(groupId)}` });
+        }
         bump();
       },
       decideRequest: (personId, groupId, accept) => {
@@ -188,29 +247,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId && m.status === 'in_attesa');
         if (i < 0) return;
         if (accept) ms[i] = { ...ms[i], status: 'attiva' }; else ms.splice(i, 1);
+        log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId, text: `ha ${accept ? 'accettato' : 'rifiutato'} la richiesta di ${nameOf(personId)} per ${nameOf(groupId)}` });
         bump();
       },
       setPolicy: (groupId, policy) => {
         const g = directory.groups.find((x) => x.id === groupId);
-        if (g) { g.policy = policy; bump(); }
+        if (g) {
+          const before = g.policy;
+          log({ actorId: persona, kind: 'regola', scopeIds: [...new Set([groupId, ...[...before.rules, ...policy.rules].map((r) => r.from.id)])], text: describePolicy(groupId, before, policy) });
+          g.policy = policy;
+          bump();
+        }
       },
       createSubgroup: (parentId, name, policy) => {
         const parent = directory.groups.find((x) => x.id === parentId)!;
         const id = `g-sub-${Date.now().toString(36)}`;
         directory.groups.push({ id, name, kind: 'gruppo', hostOrgId: parent.hostOrgId, parentGroupId: parentId, members: 1, policy });
         directory.memberships.push({ personId: persona, scope: { type: 'group', id }, role: 'coordinatore', status: 'attiva' });
+        log({ actorId: persona, kind: 'membership', scopeIds: [parentId, id], text: `ha creato il sottogruppo ${name} in ${nameOf(parentId)}` });
         bump();
         return id;
       },
       links,
-      addLink: (l) => setLinks((x) => [...x, l]),
+      addLink: (l) => {
+        log({ actorId: persona, kind: 'collegamento', objectId: l.id, subjects: l.grants.map((g) => g.subject.id), scopeIds: grantScopes(l.homeScope.id, l.grants), text: `ha aggiunto il collegamento «${l.title}» per ${l.grants.map(subjLabel).join(', ') || 'nessuno'}` });
+        setLinks((x) => [...x, l]);
+      },
       removeLink: (id) => {
-        const l = links.find((x) => x.id === id);
+        const l = linksRef.current.find((x) => x.id === id);
+        if (l) log({ actorId: persona, kind: 'collegamento', objectId: id, scopeIds: grantScopes(l.homeScope.id, l.grants), text: `ha rimosso il collegamento «${l.title}»` });
         setLinks((x) => x.filter((y) => y.id !== id));
         return l;
       },
-      restoreLink: (l) => setLinks((x) => (x.some((y) => y.id === l.id) ? x : [...x, l])),
-      addLinkGrant: (id, g) => setLinks((x) => x.map((l) => (l.id === id ? { ...l, grants: [...l.grants, g] } : l))),
+      restoreLink: (l) => {
+        log({ actorId: persona, kind: 'collegamento', objectId: l.id, scopeIds: grantScopes(l.homeScope.id, l.grants), text: `ha ripristinato il collegamento «${l.title}»` });
+        setLinks((x) => (x.some((y) => y.id === l.id) ? x : [...x, l]));
+      },
+      addLinkGrant: (id, g) => {
+        const l = linksRef.current.find((x) => x.id === id);
+        if (l) log({ actorId: persona, kind: 'collegamento', objectId: id, subjects: [g.subject.id], scopeIds: grantScopes(l.homeScope.id, [g]), text: `ha mostrato il collegamento «${l.title}» anche a ${subjLabel(g)}` });
+        setLinks((x) => x.map((y) => (y.id === id ? { ...y, grants: [...y.grants, g] } : y)));
+      },
       profiles,
       saveProfile: (p) => {
         setProfiles((x) => ({ ...x, [p.personId]: p }));
@@ -227,18 +304,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (ms.some((m) => m.personId === personId && m.scope.id === groupId)) return;
         ms.push({ personId, scope: { type: 'group', id: groupId }, role: 'collaboratore', status: 'invitato',
           invite: { by: persona, at: new Date().toISOString(), note: note?.trim() || undefined } });
+        log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId, text: `ha invitato ${nameOf(personId)} in ${nameOf(groupId)}` });
         bump();
       },
       withdrawInvite: (groupId, personId) => {
         const ms = directory.memberships;
         const i = ms.findIndex((m) => m.personId === personId && m.scope.id === groupId && m.status === 'invitato');
-        if (i >= 0) { ms.splice(i, 1); bump(); }
+        if (i >= 0) {
+          ms.splice(i, 1);
+          log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId, text: `ha ritirato l’invito a ${nameOf(personId)} in ${nameOf(groupId)}` });
+          bump();
+        }
       },
       respondInvite: (groupId, accept) => {
         const ms = directory.memberships;
         const i = ms.findIndex((m) => m.personId === persona && m.scope.id === groupId && m.status === 'invitato');
         if (i < 0) return;
         if (accept) ms[i] = { ...ms[i], status: 'attiva' }; else ms.splice(i, 1);
+        log({ actorId: persona, kind: 'membership', scopeIds: [groupId], personId: persona, text: `ha ${accept ? 'accettato' : 'rifiutato'} l’invito in ${nameOf(groupId)}` });
         bump();
       },
       restoreMembership: (m) => {
@@ -246,8 +329,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const i = ms.findIndex((x) => x.personId === m.personId && x.scope.id === m.scope.id);
         if (i >= 0) ms.splice(i, 1);
         ms.push(m);
+        log({ actorId: persona, kind: 'membership', scopeIds: [m.scope.id], personId: m.personId, text: `ha annullato l’ultima modifica: ${nameOf(m.personId)} torna «${m.status}» in ${nameOf(m.scope.id)}` });
         bump();
       },
+      audit,
       createRequest,
       openCreate: (r = {}) => setCreateRequest(r),
       closeCreate: () => setCreateRequest(null),
@@ -260,6 +345,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (d.kind === 'discussione' && d.description) messages.push({ objectId: id, authorId: persona, text: d.description, at: new Date().toISOString() });
         else if (d.description) descriptions[id] = d.description;
         setObjects((m) => new Map(m).set(id, o));
+        log({ actorId: persona, kind: 'contenuto', objectId: id, subjects: d.grants.map((g) => g.subject.id), scopeIds: grantScopes(d.homeScope.id, d.grants), personId: grantPeople(d.grants)[0],
+          text: `ha creato «${d.title}» in ${nameOf(d.homeScope.id)}, visibile a ${d.grants.map(subjLabel).join(', ') || 'solo chi l’ha creato'}` });
         if (d.kind === 'evento') setRsvpByPersona((x) => ({ ...x, [persona]: { ...(x[persona] ?? {}), [id]: 'si' } }));
         return id;
       },
@@ -268,10 +355,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           for (let i = list.length - 1; i >= 0; i--) if (list[i].objectId === id) list.splice(i, 1);
         }
         delete descriptions[id];
+        const o = objectsRef.current.get(id);
+        if (o) log({ actorId: persona, kind: 'contenuto', objectId: id, scopeIds: grantScopes(o.homeScope.id, o.grants), text: `ha annullato la creazione di «${o.title}»` });
         setObjects((m) => { const n = new Map(m); n.delete(id); return n; });
       },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest, audit, log]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

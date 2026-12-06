@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, canCreateIn, defaultCreateScope, grantsForNew, canInvite, canSeeProfile, openInvites, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
+import { audience, can, canCreateIn, coordinatesAny, explainablePeople, explainMembership, defaultCreateScope, grantsForNew, canInvite, canSeeProfile, openInvites, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
 import { directory as dir, inbox, links, objectMap, profiles } from '../data/fixtures';
 import { parseLink } from '../data/selectors';
 import type { SharedObject } from './types';
@@ -282,5 +282,26 @@ describe('creazione di contenuti (B-17)', () => {
   it('chi riceve un’attività può modificarla anche in una bozza privata', () => {
     const g = grantsForNew(dir, { type: 'group', id: 'g-ambiente' }, 'attivita', 'privato', ['p-davide']);
     expect(g).toEqual([{ subject: { type: 'person', id: 'p-davide' }, right: 'modifica' }]);
+  });
+});
+
+describe('chi ha accesso e perché (B-28)', () => {
+  it('spiega ogni forma di appartenenza, compreso il blocco', () => {
+    expect(explainMembership(dir, 'p-sara', 'g-grafica')).toMatchObject({ kind: 'automatica', sourceId: 'g-grafica-naz' });
+    expect(explainMembership(dir, 'p-marco', 'g-grafica')).toEqual({ kind: 'diretta', role: 'collaboratore' });
+    expect(explainMembership(dir, 'p-irene', 'g-grafica').kind).toBe('in_attesa');
+    expect(explainMembership(dir, 'p-giulia', 'g-grafica').kind).toBe('invitato');
+    expect(explainMembership(dir, 'p-sara', 'g-ambiente').kind).toBe('sospesa');
+    expect(explainMembership(dir, 'p-elena', 'g-grafica').kind).toBe('nessuna');
+  });
+  it('il registro lo legge solo chi coordina direttamente uno degli spazi coinvolti', () => {
+    expect(coordinatesAny(dir, 'p-luca', ['circ-navigli'])).toBe(true);
+    expect(coordinatesAny(dir, 'p-sara', ['circ-navigli'])).toBe(false); // nessuna lettura dall'alto
+    expect(coordinatesAny(dir, 'p-marco', ['g-grafica'])).toBe(false); // collabora, non coordina
+  });
+  it('la spiegazione resta nel perimetro dello spazio', () => {
+    const ids = explainablePeople(dir, 'g-grafica', [obj('at-locandina')]);
+    expect(ids).toEqual(expect.arrayContaining(['p-marco', 'p-sara', 'p-irene', 'p-giulia']));
+    expect(ids).not.toContain('p-anna');
   });
 });

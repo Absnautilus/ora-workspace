@@ -215,6 +215,31 @@ Alternative scartate:
 - uno spazio scelto in fondo al modulo: il limite di ruolo emergeva solo al salvataggio, dopo aver compilato tutto (l'abbiamo provato nel prototipo);
 - un default «tutti i miei spazi»: comodo, ma moltiplica il pubblico e le notifiche senza che nessuno l'abbia deciso.
 
+**Chi ha accesso e perché (B-28).** Nella pagina di ogni spazio, chi coordina trova una terza scheda, **Accessi**, accanto a *Panoramica* e *Gestione*. *Gestione* resta il posto in cui si cambia qualcosa, *Accessi* quello in cui si capisce: separarli evita di allungare ancora una pagina già densa. L'ordine segue le domande reali, dalla più frequente:
+1. **Perché una persona vede o non vede.** Si sceglie una persona e si legge:
+   - come fa parte dello spazio: direttamente, automaticamente tramite un altro spazio, in attesa, invitata, sospesa o per niente;
+   - contenuto per contenuto, il diritto che ha e la concessione che glielo dà.
+
+   Anche «nessun accesso» viene spiegato. L'elenco delle persone si limita a chi fa parte dello spazio, a chi ha una richiesta o un invito aperti e a chi ha un accesso personale: non è una ricerca nella rete.
+2. **Cosa dà accesso in questo spazio.** Quattro numeri e tre elenchi:
+   - i contenuti nati qui, con le loro concessioni ed evidenziato ciò che esce dallo spazio;
+   - quelli che arrivano da altri spazi;
+   - le regole di ingresso.
+
+   Ogni concessione e regola dice chi l'ha decisa e quando.
+3. **Registro delle modifiche.** Una cronologia in sola lettura, filtrabile per condivisioni, persone, regole, contenuti e collegamenti. Ogni riga dice chi ha agito, cosa ha fatto e quando, con il link al contenuto se lo si può aprire.
+
+Nella pagina di un contenuto, chi lo gestisce o coordina il suo spazio trova lo stesso schema in un riquadro chiuso, «Chi ha accesso e perché», sotto la descrizione: chiuso per non aggiungere rumore a chi deve solo leggere.
+
+Regole di riservatezza:
+- il registro lo legge solo chi coordina **direttamente** uno degli spazi coinvolti in una modifica; nessuna lettura dall'alto;
+- nel database è scritto solo da trigger e non si modifica né si cancella;
+- le spiegazioni sono funzioni riservate, non viste sui dati.
+
+Alternative scartate:
+- mettere tutto in *Gestione*: la pagina diventava troppo lunga e mescolava azioni e spiegazioni;
+- un registro globale per chi coordina un livello alto: sarebbe una sorveglianza dall'alto, contraria al modello senza eredità.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

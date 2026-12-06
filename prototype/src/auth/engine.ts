@@ -459,3 +459,41 @@ export function grantsForNew(
   for (const p of people) out.push({ subject: { type: 'person', id: p }, right: kind === 'attivita' ? 'modifica' : right });
   return out;
 }
+
+/* ---------- Chi ha accesso e perché (B-28) ---------- */
+
+/** Chi coordina DIRETTAMENTE almeno uno degli spazi (stessa regola di authz.coordinates_any). */
+export function coordinatesAny(dir: Directory, personId: string, scopeIds: string[]): boolean {
+  return dir.memberships.some((m) => m.personId === personId && m.status === 'attiva' && m.role === 'coordinatore' && scopeIds.includes(m.scope.id));
+}
+
+export type MembershipExplanation =
+  | { kind: 'diretta'; role: Role }
+  | { kind: 'automatica'; role: Role; ruleId: string; sourceId: string }
+  | { kind: 'in_attesa' | 'invitato' | 'sospesa'; role: Role }
+  | { kind: 'nessuna' };
+
+/** Perché una persona fa (o non fa) parte di uno spazio. Una riga diretta non attiva prevale su tutto: spiega il blocco. */
+export function explainMembership(dir: Directory, personId: string, scopeId: string): MembershipExplanation {
+  const eff = membershipsOf(dir, personId).find((m) => m.scope.id === scopeId);
+  if (eff?.derived) return { kind: 'automatica', role: eff.role, ruleId: eff.derived.ruleId, sourceId: eff.derived.sourceId };
+  if (eff) return { kind: 'diretta', role: eff.role };
+  const own = dir.memberships.find((m) => m.personId === personId && m.scope.id === scopeId);
+  if (own && own.status !== 'attiva') return { kind: own.status, role: own.role };
+  return { kind: 'nessuna' };
+}
+
+/**
+ * Persone di cui chi coordina uno spazio può chiedere la spiegazione: chi ne fa parte (anche per regola),
+ * chi ha una pratica aperta (richiesta, invito, sospensione) e chi ha una concessione personale su un contenuto dello spazio.
+ * Mai l'intera rete: la spiegazione resta nel perimetro dello spazio.
+ */
+export function explainablePeople(dir: Directory, scopeId: string, objects: Guarded[] = []): string[] {
+  const ids = new Set<string>();
+  for (const p of dir.people) {
+    if (membershipsOf(dir, p.id).some((m) => m.scope.id === scopeId)) ids.add(p.id);
+  }
+  for (const m of dir.memberships) if (m.scope.id === scopeId) ids.add(m.personId);
+  for (const o of objects) for (const g of o.grants) if (g.subject.type === 'person') ids.add(g.subject.id);
+  return [...ids];
+}

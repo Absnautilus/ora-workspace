@@ -196,6 +196,24 @@ select pg_temp.fails($$select public.create_object('attivita', 'Volantini', 'org
 select set_config('ora.att', public.create_object('attivita', 'Volantini', 'org', 'circ-navigli', 'privato', :'marco'), false);
 reset role;
 select pg_temp.ok(authz.can(:'marco', current_setting('ora.att'), 'modifica') and not authz.can(:'giulia', current_setting('ora.att'), 'lettura'), 'crea: un’attività privata la vede e la modifica solo chi la riceve');
+\echo '— Chi ha accesso e perché'
+select pg_temp.fails($$delete from public.access_log$$, 'registro: non si cancella, nemmeno da chi possiede la tabella');
+select pg_temp.fails($$update public.access_log set actor = null$$, 'registro: non si modifica');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'luca', false);
+select pg_temp.ok(exists (select 1 from public.access_log where object_id = current_setting('ora.att') and action = 'grants.insert' and actor = :'luca'), 'registro: chi ha concesso cosa, con autore e data');
+select pg_temp.ok((select count(*) from public.access_log where 'org:circ-navigli' = any (scope_keys)) > 0, 'registro: chi coordina il circolo lo consulta');
+select pg_temp.fails($$update public.access_log set action = 'x'$$, 'registro: nessuna modifica via API');
+select pg_temp.ok((public.explain_access(:'marco', current_setting('ora.att'))->>'right') = 'modifica' and jsonb_array_length(public.explain_access(:'marco', current_setting('ora.att'))->'via') = 1, 'spiegazione: accesso e concessione che lo dà');
+select pg_temp.ok(public.explain_access(:'giulia', current_setting('ora.att'))->>'right' is null, 'spiegazione: anche il «non ha accesso» si spiega');
+select pg_temp.ok(public.explain_membership(:'sara', 'group', 'g-grafica')->>'derived_source' is not null and public.explain_membership(:'sara', 'group', 'g-grafica')->>'direct_status' is null, 'spiegazione: membership automatica, con lo spazio di provenienza');
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok((select count(*) from public.access_log) = 0, 'registro: chi non coordina non vede nulla');
+select pg_temp.fails($$select public.explain_access('00000000-0000-4000-8000-000000000002', 'ds-benvenuto')$$, 'spiegazione: solo chi coordina o gestisce il contenuto');
+select set_config('request.jwt.claim.sub', :'sara', false);
+select pg_temp.ok((select count(*) from public.access_log where scope_keys = array['org:circ-navigli']) = 0, 'registro: nessuna lettura dall’alto (provincia → circolo)');
+select pg_temp.fails($$select public.explain_membership('00000000-0000-4000-8000-000000000001', 'org', 'circ-navigli')$$, 'spiegazione: nessuna spiegazione dall’alto');
+reset role;
 set role authenticated;
 reset role;
 set role anon;

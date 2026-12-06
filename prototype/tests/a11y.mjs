@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const SHOTS = process.env.SHOTS; // cartella opzionale per gli screenshot
 const personas = ['p-giulia', 'p-marco', 'p-sara', 'p-luca'];
-const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta', '#/spazi/aiuto'];
+const routes = ['#/oggi', '#/inbox', '#/agenda', '#/lavoro', '#/spazi', '#/agenda/ev-pulizia', '#/lavoro/at-volantini', '#/spazi/prov-mi/gestione', '#/inbox/doc-sala', '#/lavoro/ev-torino', '#/spazi/circ-navigli', '#/spazi/g-grafica', '#/spazi/g-grafica-social', '#/spazi/g-grafica/gestione', '#/spazi/mappa', '#/profilo', '#/profilo/p-davide', '#/profilo/p-sconosciuta', '#/spazi/aiuto', '#/spazi/g-grafica/accessi', '#/spazi/prov-mi/accessi'];
 const states = ['caricamento', 'errore', 'vuoto'];
 const viewports = [{ w: 320, h: 640, name: 'mobile320' }, { w: 1280, h: 800, name: 'desktop' }];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -123,6 +123,18 @@ for (const vp of viewports) {
   await page.getByLabel('Informatica', { exact: true }).check();
   await page.getByLabel('Fotografia', { exact: true }).uncheck();
   await check(page, `${vp.name} trova aiuto senza risultati`);
+  // Chi ha accesso e perché (B-28): spiegazione di una persona, dettagli aperti, filtro del registro, pannello del contenuto
+  await page.goto(`${BASE}?persona=p-luca#/spazi/g-grafica/accessi`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByLabel('Persona', { exact: true }).selectOption({ label: 'Sara Conti' });
+  await page.locator('.item-access summary').first().click();
+  await page.getByRole('button', { name: 'Persone', exact: true }).click();
+  await check(page, `${vp.name} accessi con spiegazione e registro filtrato`);
+  await page.goto(`${BASE}?persona=p-luca#/lavoro/doc-kit`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByText('Chi ha accesso e perché').click();
+  await page.getByLabel('Persona', { exact: true }).selectOption({ label: 'Giulia Ferri' });
+  await check(page, `${vp.name} contenuto: chi ha accesso e perché`);
   // Crea (B-17): limite di ruolo, errori di convalida, contenuto creato
   await page.goto(`${BASE}?persona=p-marco#/spazi/circ-navigli`);
   await page.waitForSelector('main h1 >> visible=true');
@@ -148,8 +160,8 @@ for (const vp of viewports) {
 {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
   const page = await ctx.newPage();
-  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo', '#/spazi/aiuto']) {
-    await page.goto(`${BASE}?persona=p-marco${r}`);
+  for (const r of ['#/oggi', '#/inbox', '#/agenda/ev-pulizia', '#/spazi/g-grafica', '#/spazi/mappa', '#/profilo', '#/spazi/aiuto', '#/spazi/g-grafica/accessi']) {
+    await page.goto(`${BASE}?persona=${r.endsWith('accessi') ? 'p-luca' : 'p-marco'}${r}`);
     await page.waitForSelector('main h1 >> visible=true');
     await check(page, `zoom400 ${r}`);
   }

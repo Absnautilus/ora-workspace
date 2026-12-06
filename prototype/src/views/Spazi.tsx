@@ -4,6 +4,7 @@ import { LinksSection } from '../components/Links';
 import { TrovaAiuto } from './TrovaAiuto';
 import { Icon } from '../components/Icon';
 import { EmptyState, PageHeader, StateView } from '../components/ui';
+import { Accessi } from './Accessi';
 import { aggregates, directory as dir, NOW, SUPPRESSION_THRESHOLD } from '../data/fixtures';
 import { dayLabel, group, myMemberships, objectSection, org, person, spaceName, timeLabel, visibleEvents, KIND_LABEL } from '../data/selectors';
 import { LevelPips, SpaceChip, SpaceMark, SpaceTypeLabel } from '../components/Space';
@@ -188,7 +189,7 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
   }
   const membership = membershipIn(app.persona, id);
   const isCoord = membership?.role === 'coordinatore';
-  const current = tab === 'gestione' && isCoord ? 'gestione' : 'panoramica';
+  const current = (tab === 'gestione' || tab === 'accessi') && isCoord ? tab : 'panoramica';
   const isFav = app.favorites.includes(id);
 
   return (
@@ -217,6 +218,7 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
         <nav className="subnav" aria-label={`Sezioni di ${spaceName(id)}`}>
           <a href={href({ section: 'spazi', id })} aria-current={current === 'panoramica' ? 'page' : undefined}>Panoramica</a>
           <a href={href({ section: 'spazi', id, tab: 'gestione' })} aria-current={current === 'gestione' ? 'page' : undefined}>Gestione</a>
+          <a href={href({ section: 'spazi', id, tab: 'accessi' })} aria-current={current === 'accessi' ? 'page' : undefined}>Accessi</a>
         </nav>
       )}
       {current === 'gestione' && (
@@ -226,7 +228,7 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
           <Icon name="chevron" size={18} />
         </a>
       )}
-      {current === 'gestione' ? (g ? <GroupManagement groupId={id} /> : <Management orgId={id} />) : <Overview id={id} member={!!membership} role={membership?.role} />}
+      {current === 'accessi' ? <Accessi id={id} /> : current === 'gestione' ? (g ? <GroupManagement groupId={id} /> : <Management orgId={id} />) : <Overview id={id} member={!!membership} role={membership?.role} />}
     </>
   );
 }

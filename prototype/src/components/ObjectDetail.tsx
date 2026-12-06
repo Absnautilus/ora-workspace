@@ -7,6 +7,9 @@ import { useApp, type Rsvp } from '../state/app';
 import { href, type Section } from '../state/router';
 import { Icon } from './Icon';
 import { ShareDialog } from './ShareDialog';
+import { AuditList, GrantList, PersonProbe } from './Access';
+import { audience, coordinatesAny, explainablePeople } from '../auth/engine';
+import { directory } from '../data/fixtures';
 import { Avatar, EmptyState, PageHeader, PersonName, STATUS_ORDER, statusLabel, StatusBadge } from './ui';
 
 const RSVP: { v: Rsvp; label: string }[] = [
@@ -107,7 +110,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
         </div>
       </dl>
 
-      {!pendingApproval && descriptionOf(id) && <p className="lead">{descriptionOf(id)}</p>}
+      {!pendingApproval && descriptionOf(id) && <p className="detail-lead">{descriptionOf(id)}</p>}
 
       {ev && (
         <fieldset className="segmented">
@@ -128,6 +131,20 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
 
       {task && task.assigneeId === persona && RIGHTS.indexOf(right) >= RIGHTS.indexOf('modifica') && (
         <TaskStatusControl id={id} />
+      )}
+
+      {(right === 'gestione' || coordinatesAny(directory, persona, [obj.homeScope.id])) && (
+        <details className="disclosure access-panel">
+          <summary><Icon name="lock" size={18} /> Chi ha accesso e perché</summary>
+          <GrantList obj={obj} highlight={obj.homeScope.id} />
+          <h2 className="h-small">Controlla una persona</h2>
+          <PersonProbe scopeId={obj.homeScope.id} objects={[obj]}
+            people={[...new Set([...explainablePeople(directory, obj.homeScope.id, [obj]), ...audience(directory, obj.grants, obj.ownerId).keys()])]} />
+          <h2 className="h-small">Modifiche ai permessi</h2>
+          {coordinatesAny(directory, persona, [obj.homeScope.id, ...obj.grants.map((g) => g.subject.id)])
+            ? <AuditList objectId={id} pageSize={5} />
+            : <p className="hint">Il registro lo consulta chi coordina {scopeName(obj.homeScope)}.</p>}
+        </details>
       )}
 
       <Discussion objectId={id} canWrite={RIGHTS.indexOf(right) >= RIGHTS.indexOf('commento')} />
