@@ -211,6 +211,34 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await undo.press('Enter');
   ok(await undo.count() === 0, `${tag} dati: la cancellazione si annulla con Invio`);
 
+  // Conversazioni dirette (B-30): dal profilo, solo tastiera
+  await page.goto(`${BASE}?persona=p-marco#/profilo/p-luca`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  await page.getByRole('link', { name: /Apri la conversazione/ }).press('Enter');
+  await page.waitForSelector('.dm-detail');
+  await settle(page);
+  ok((await active(page)).text === 'Luca Moretti', `${tag} messaggi: dal profilo alla conversazione, focus sul titolo`);
+  await page.getByRole('button', { name: 'Invia messaggio' }).press('Enter');
+  ok(await page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.getAttribute('aria-invalid') === 'true'), `${tag} messaggi: invio vuoto, focus sul campo con l’errore`);
+  await page.keyboard.type('Sì, porto il banchetto.');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  ok(await page.locator('.dm-detail .message.mine').count() === 1, `${tag} messaggi: Tab e Invio inviano il messaggio`);
+  await page.getByRole('button', { name: /^Segnala/ }).press('Enter');
+  await page.waitForSelector('dialog[open]');
+  await page.getByRole('button', { name: 'Invia la segnalazione' }).press('Enter');
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'radio' && document.activeElement.getAttribute('aria-invalid') === 'true'), `${tag} messaggi: segnalazione senza motivo, focus sulla prima scelta`);
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'Invia la segnalazione' }).press('Enter');
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Chiudi');
+  ok(true, `${tag} messaggi: a segnalazione inviata il focus va a «Chiudi»`);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('notice'));
+  ok(/Hai bloccato/.test(await page.evaluate(() => document.activeElement?.textContent ?? '')), `${tag} messaggi: Esc chiude, blocca e porta il focus all’avviso`);
+  await page.getByRole('button', { name: /^Sblocca/ }).press('Enter');
+  ok(await page.locator('.dm-detail .composer').count() === 1, `${tag} messaggi: Sblocca con Invio riapre la conversazione`);
+
   // Crea (B-17): dal pulsante globale, con il contesto della pagina, solo tastiera
   await page.goto(`${BASE}?persona=p-marco#/spazi/g-ambiente`);
   await page.waitForSelector('main h1 >> visible=true');

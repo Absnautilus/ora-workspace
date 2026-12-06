@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { EmptyState, Modal, PageHeader, StateView } from '../components/ui';
 import { directory, NOW, objectMap } from '../data/fixtures';
+import { dmInbox } from '../components/DirectThread';
 import { PriorityBadge, SpaceChip, SpaceMark } from '../components/Space';
 import { dayLabel, dueLabel, inboxThreads, INBOX_LABEL, myMemberships, myTasks, objectSection, person, PRIORITY_ORDER, spaceName, taskPriority, threadPriority, timeLabel, visibleEvents, type Priority as Level } from '../data/selectors';
 import { useApp } from '../state/app';
@@ -10,14 +11,15 @@ import { href } from '../state/router';
 
 const dateFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox' | 'spazi'; p: Level; }
+interface Priority { objectId: string; title: string; reason: string; section: 'agenda' | 'lavoro' | 'inbox' | 'spazi'; p: Level; tab?: string }
 
 export function Oggi() {
   const app = useApp();
   const { persona, objects } = app;
   const me = person(persona);
   const open = inboxThreads(persona, objects).filter((t) => !app.done.has(t.objectId));
-  const invitesOpen = openInvites(directory, persona).length;
+  const dm = dmInbox(app);
+  const invitesOpen = openInvites(directory, persona).length + dm.pendingCount;
   const threads = open.filter((t) => t.needsAction);
   const tasks = myTasks(persona, objects).filter((t) => app.taskStatus(t.objectId) !== 'fatto');
   const events = visibleEvents(persona, objects).filter((e) => new Date(e.end) >= NOW);
@@ -36,6 +38,10 @@ export function Oggi() {
   // Inviti ai gruppi: una riga per invito, che porta alla pagina del gruppo dove si accetta o si rifiuta.
   for (const m of openInvites(directory, persona)) {
     pri.set(`inv:${m.scope.id}`, { objectId: m.scope.id, title: `Invito in ${spaceName(m.scope.id)}`, reason: `Invito · ${person(m.invite!.by).name}`, section: 'spazi', p: 'da_fare' });
+  }
+  // Messaggi diretti a cui rispondere: una riga per persona.
+  for (const c of dm.all.filter(dm.pending)) {
+    pri.set(`dm:${c.otherId}`, { objectId: 'dm', tab: c.otherId, title: `Messaggio da ${person(c.otherId).name}`, reason: 'Messaggio diretto', section: 'inbox', p: 'da_fare' });
   }
   const priorities = [...pri.values()].sort((a, b) => PRIORITY_ORDER.indexOf(a.p) - PRIORITY_ORDER.indexOf(b.p));
   const shown = priorities.slice(0, 3);
@@ -67,8 +73,8 @@ export function Oggi() {
             ) : (
               <ul className="prio-list">
                 {shown.map((p) => (
-                  <li key={p.objectId}>
-                    <a className="prio" href={href({ section: p.section, id: p.objectId })}>
+                  <li key={p.tab ? `${p.objectId}:${p.tab}` : p.objectId}>
+                    <a className="prio" href={href({ section: p.section, id: p.objectId, tab: p.tab })}>
                       <PriorityBadge p={p.p} />
                       <span className="prio-title">{p.title}</span>
                       <span className="prio-reason">{p.reason}</span>

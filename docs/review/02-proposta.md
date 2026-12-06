@@ -258,6 +258,23 @@ Alternative scartate:
 - cancellare anche i contributi condivisi: romperebbe discussioni e attività di altre persone;
 - un'esportazione «tutto ciò che vedi»: includerebbe dati di altre persone.
 
+**Conversazioni dirette (B-30).** Non c'è una sezione «Messaggi»: una conversazione con una persona è **una riga dell'Inbox**, accanto a contenuti, inviti e richieste, con lo stesso «Fatto». Si apre dal profilo della persona («Scrivi» o «Apri la conversazione»), da «Trova chi può aiutare» e dall'Inbox. Esiste una sola conversazione per coppia di persone: «Scrivi» riapre quella esistente, non ne crea una nuova.
+- **Si scrive solo a chi si può vedere.** Vale la stessa regola del profilo: chi condivide uno spazio con te, o coordina uno spazio in cui sei o chiedi di entrare. Senza questa condizione la pagina dice perché, senza rivelare nulla in più.
+- **Ognuno decide chi può iniziare.** Nel profilo, alla voce *Messaggi diretti*, si sceglie tra «Chi condivide uno spazio con te», «Solo chi coordina i tuoi spazi» e «Nessuno». A chi ti ha già scritto puoi sempre rispondere.
+- **Canale preferito rispettato.** Se la persona preferisce telefono o email, sopra la conversazione compare l'avviso, con il numero quando è visibile a chi scrive. Il messaggio resta possibile, ma la scelta è informata.
+- **Una persona per volta.** Non si può scrivere a più persone insieme. Da «Trova chi può aiutare» si apre una conversazione per ogni persona, mai un invio a tutti i risultati. Sul server c'è un limite di 20 nuove conversazioni al giorno.
+- **Blocca e segnala.** Le due azioni stanno in fondo alla conversazione, dopo «Qualcosa non va?»: sempre raggiungibili, ma lontane dal flusso normale.
+  - Il blocco è immediato, con Annulla. Chi è bloccato non riceve avvisi: quando prova a scrivere legge lo stesso messaggio di chi non accetta conversazioni.
+  - La segnalazione chiede un motivo. Si possono allegare gli ultimi messaggi (al massimo 10), aggiungere una nota e bloccare in un passo solo (attivo per impostazione).
+  - Le segnalazioni le legge solo il **gruppo di garanzia**: nessun ruolo territoriale dà accesso alle segnalazioni o alle conversazioni. Chi è segnalato non vede la segnalazione.
+  - Le persone bloccate si gestiscono dal profilo.
+
+Alternative scartate:
+- una sezione «Messaggi» separata: una sesta voce di navigazione e un secondo posto in cui controllare cosa è arrivato, contro l'Inbox unificata;
+- chat di gruppo libere tra persone: duplicherebbero le discussioni degli spazi, che hanno già le loro regole di visibilità;
+- conferma prima del blocco: il blocco è reversibile e ha Annulla, una conferma aggiungerebbe un passaggio senza ridurre il rischio;
+- dire a chi è bloccato che lo è: esporrebbe chi blocca a pressioni o ritorsioni.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

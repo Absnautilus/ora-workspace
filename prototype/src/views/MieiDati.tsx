@@ -23,7 +23,7 @@ export function MieiDati() {
   const allMessages = [...messages, ...app.extraMessages];
   const data = buildExport({
     dir, personId: app.persona, profile: app.profiles[app.persona], objects: [...app.objects.values()], links: app.links,
-    messages: allMessages, rsvp: app.rsvp, favorites: app.favorites, audit: app.audit, generatedAt: NOW.toISOString(),
+    messages: allMessages, dms: app.dms, rsvp: app.rsvp, favorites: app.favorites, audit: app.audit, generatedAt: NOW.toISOString(),
   });
   const counts = exportCounts(data);
 
@@ -95,7 +95,7 @@ function ExportCard({ data, counts }: { data: ReturnType<typeof buildExport>; co
   };
 
   const rows: [string, number][] = [
-    ['Appartenenze', counts.appartenenze], ['Contenuti e collegamenti creati', counts.contenuti], ['Messaggi scritti', counts.messaggi],
+    ['Appartenenze', counts.appartenenze], ['Contenuti e collegamenti creati', counts.contenuti], ['Messaggi nelle discussioni', counts.messaggi], ['Messaggi diretti scritti', counts.diretti],
     ['Risposte agli eventi', counts.risposte], ['Preferiti', counts.preferiti], ['Azioni sui permessi', counts.azioni],
   ];
   return (
@@ -139,6 +139,7 @@ function DeletionCard() {
   const [err, setErr] = useState('');
   const impact = deletionImpact(dir, app.persona, [...app.objects.values(), ...app.links], [...messages, ...app.extraMessages]);
   const blocked = impact.soleCoordinator.length > 0;
+  const myDms = app.dms.filter((m) => m.fromId === app.persona).length;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +183,7 @@ function DeletionCard() {
               <ul>
                 <li>Profilo, contatti e preferenze</li>
                 <li>{impact.memberships === 1 ? '1 appartenenza' : `${impact.memberships} appartenenze`} a spazi</li>
-                <li>Risposte agli eventi e preferiti</li>
+                <li>Risposte agli eventi, preferiti e persone bloccate</li>
                 {impact.privateItems.length > 0 && <li>{impact.privateItems.length === 1 ? 'La bozza' : `${impact.privateItems.length} bozze`} visibili solo a te: {impact.privateItems.map((x) => `«${x.title}»`).join(', ')}</li>}
               </ul>
             </div>
@@ -193,8 +194,9 @@ function DeletionCard() {
                 {impact.transferred.map((x) => (
                   <li key={x.id}>«{x.title}» passa a {x.to.length > 0 ? x.to.map((p) => person(p).name).join(' o ') : `chi coordinerà ${spaceName(x.toScope)}`}</li>
                 ))}
+                {myDms > 0 && <li>{myDms === 1 ? '1 messaggio diretto' : `${myDms} messaggi diretti`}, solo per chi li ha ricevuti, firmati «{ANON_NAME}»</li>}
                 {app.audit.some((e) => e.actorId === app.persona) && <li>Le modifiche ai permessi che hai fatto, nel registro, con l’autore anonimo</li>}
-                {impact.messages === 0 && impact.transferred.length === 0 && !app.audit.some((e) => e.actorId === app.persona) && <li>Nulla: non hai contributi condivisi</li>}
+                {impact.messages === 0 && myDms === 0 && impact.transferred.length === 0 && !app.audit.some((e) => e.actorId === app.persona) && <li>Nulla: non hai contributi condivisi</li>}
               </ul>
             </div>
           </div>

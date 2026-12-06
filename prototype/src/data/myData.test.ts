@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { directory as dir, links, messages, objectMap, profiles } from './fixtures';
+import { directMessages, directory as dir, links, messages, objectMap, profiles } from './fixtures';
 import { auditSeed } from './audit';
 import { buildExport, deletionImpact, exportHtml } from './myData';
 
 const input = (personId: string) => ({
   dir, personId, profile: profiles.find((p) => p.personId === personId), objects: [...objectMap.values()], links, messages,
-  rsvp: {}, favorites: [], audit: auditSeed, generatedAt: '2026-12-04T09:00',
+  dms: directMessages, rsvp: {}, favorites: [], audit: auditSeed, generatedAt: '2026-12-04T09:00',
 });
 
 describe('I miei dati (B-29)', () => {
@@ -38,5 +38,13 @@ describe('I miei dati (B-29)', () => {
     const i = deletionImpact(dir, 'p-marco', [draft, shared], messages);
     expect(i.privateItems.map((x) => x.id)).toEqual(['bozza']);
     expect(i.transferred).toEqual([{ id: 'cond', title: 'Condiviso', toScope: 'g-ambiente', to: ['p-davide'] }]);
+  });
+  it('i messaggi diretti: solo quelli scritti, senza il nome di chi li ha ricevuti', () => {
+    const e = buildExport(input('p-luca'));
+    expect(e.messaggi_diretti_scritti.map((m) => m.conversazione)).toEqual(['Conversazione 1', 'Conversazione 2']);
+    // Nessun campo sul destinatario: il nome compare solo se la persona l'ha scritto nel proprio testo.
+    expect(e.messaggi_diretti_scritti.every((m) => Object.keys(m).join() === 'conversazione,testo,il')).toBe(true);
+    expect(JSON.stringify(e.messaggi_diretti_scritti)).not.toMatch(/p-sara|p-marco|Sara/);
+    expect(JSON.stringify(e.messaggi_diretti_scritti)).not.toContain('mandi quante persone'); // messaggio ricevuto, non scritto
   });
 });

@@ -147,6 +147,8 @@ export interface Profile {
   availability: string[];
   phone?: string;
   contactPref: 'ora' | 'email' | 'telefono';
+  /** Chi può iniziare una conversazione diretta (B-30). «solo_io» = nessuno; a chi ti ha scritto rispondi sempre. Predefinito: 'spazi'. */
+  messagesFrom?: ProfileAudience;
   links: { id: string; url: string; label: string }[];
   visibility: { bio: ProfileAudience; skills: ProfileAudience; availability: ProfileAudience; phone: ProfileAudience; links: ProfileAudience };
 }

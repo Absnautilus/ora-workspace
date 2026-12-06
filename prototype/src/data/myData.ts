@@ -22,6 +22,8 @@ export interface ExportInput {
   favorites: string[];
   audit: AuditEntry[];
   generatedAt: string;
+  /** Messaggi diretti (B-30): nella copia vanno solo quelli scritti dalla persona, senza il nome di chi li ha ricevuti. */
+  dms?: { fromId: string; toId: string; text: string; at: string }[];
 }
 
 const scopeLabel = (dir: Directory, id: string) => dir.orgs.find((o) => o.id === id)?.name ?? dir.groups.find((g) => g.id === id)?.name ?? id;
@@ -74,6 +76,11 @@ export function buildExport(x: ExportInput) {
     })),
     messaggi_scritti: x.messages.filter((m) => m.authorId === me).map((m) => ({ in: titleOf(m.objectId), testo: m.text, il: m.at })),
     risposte_agli_eventi: Object.entries(x.rsvp).filter(([, v]) => v).map(([id, v]) => ({ evento: titleOf(id), risposta: v })),
+    messaggi_diretti_scritti: (() => {
+      const mine = (x.dms ?? []).filter((m) => m.fromId === me).sort((a, b) => a.at.localeCompare(b.at));
+      const order = [...new Set(mine.map((m) => m.toId))];
+      return mine.map((m) => ({ conversazione: `Conversazione ${order.indexOf(m.toId) + 1}`, testo: m.text, il: m.at }));
+    })(),
     preferiti: x.favorites.map((id) => x.objects.find((o) => o.id === id)?.title ?? scopeLabel(dir, id)),
     // Solo le azioni compiute da te: le righe scritte da altri restano a chi coordina gli spazi.
     azioni_sui_permessi: x.audit.filter((e) => e.actorId === me).map((e) => ({ il: e.at, azione: e.text })),
@@ -88,6 +95,7 @@ export function exportCounts(e: MyExport) {
     appartenenze: e.appartenenze.length,
     contenuti: e.contenuti_creati.length + e.collegamenti_aggiunti.length,
     messaggi: e.messaggi_scritti.length,
+    diretti: e.messaggi_diretti_scritti.length,
     risposte: e.risposte_agli_eventi.length,
     preferiti: e.preferiti.length,
     azioni: e.azioni_sui_permessi.length,
@@ -110,6 +118,7 @@ ${sec('Appartenenze', table(e.appartenenze))}
 ${sec('Contenuti creati', table(e.contenuti_creati))}
 ${sec('Collegamenti aggiunti', table(e.collegamenti_aggiunti))}
 ${sec('Messaggi scritti', table(e.messaggi_scritti))}
+${sec('Messaggi diretti scritti', table(e.messaggi_diretti_scritti))}
 ${sec('Risposte agli eventi', table(e.risposte_agli_eventi))}
 ${sec('Preferiti', table(e.preferiti.map((p) => ({ preferito: p }))))}
 ${sec('Azioni sui permessi', table(e.azioni_sui_permessi))}

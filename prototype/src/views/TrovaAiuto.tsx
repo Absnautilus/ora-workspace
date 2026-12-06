@@ -8,6 +8,7 @@ import { group, person, spaceName } from '../data/selectors';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 import { AVAILABILITY, CONTACT, SKILLS } from './Profilo';
+import { WriteButton } from '../components/DirectThread';
 
 /**
  * Trova chi può aiutare (B-25): solo per chi coordina, solo tra i membri dei propri spazi,
@@ -126,9 +127,7 @@ export function TrovaAiuto({ scope }: { scope?: string }) {
                         <p className="helper-meta">Preferisce: {CONTACT[p.contactPref]}{phone && <> · <a href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a></>}</p>
                       </div>
                       <div className="helper-actions">
-                        <button type="button" className="btn btn-secondary btn-small" onClick={() => app.notify(`Prototipo: si aprirebbe una conversazione con ${person(h.personId).name}.`)}>
-                          <Icon name="send" size={16} /> Scrivi<span className="sr-only"> a {person(h.personId).name}</span>
-                        </button>
+                        <WriteButton to={h.personId} />
                         {invitedRow ? (
                           <>
                             <p className="state-line"><Icon name="clock" size={16} /> Invitato/a in {spaceName(invitedRow.scope.id)}</p>

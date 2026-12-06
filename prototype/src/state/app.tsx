@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Grant, JoinPolicy, LinkItem, Profile, Role, SharedObject } from '../auth/types';
-import { descriptions, directory, events, favoritesByPerson, links as baseLinks, messages, profiles as baseProfiles, objectMap as baseObjects, tasks, type TaskStatus } from '../data/fixtures';
+import { descriptions, directMessages, directory, events, favoritesByPerson, links as baseLinks, messages, profiles as baseProfiles, objectMap as baseObjects, tasks, type TaskStatus } from '../data/fixtures';
 import type { CreatableKind } from '../auth/engine';
 import { auditSeed, type AuditEntry } from '../data/audit';
 import { addDays, COOLING_OFF_DAYS } from '../data/myData';
 import { NOW } from '../data/fixtures';
+import { dmKey, type Block, type DirectMessage, type Report } from '../data/directMessages';
 
 /* ——— Frasi del registro: scritte al momento, così restano vere anche se poi i nomi cambiano ——— */
 const nameOf = (id: string) => directory.orgs.find((o) => o.id === id)?.name ?? directory.groups.find((g) => g.id === id)?.name ?? directory.people.find((p) => p.id === id)?.name ?? id;
@@ -103,6 +104,14 @@ interface AppState {
   deletion: { requestedAt: string; scheduledFor: string } | undefined;
   requestDeletion: () => void;
   cancelDeletion: () => void;
+  /** Conversazioni dirette (B-30): in produzione passano da send_direct_message, che ricontrolla tutto. */
+  dms: DirectMessage[];
+  sendDm: (toId: string, text: string) => void;
+  blocks: Block[];
+  blockPerson: (id: string) => void;
+  unblockPerson: (id: string) => void;
+  reports: Report[];
+  reportPerson: (r: Omit<Report, 'id' | 'at' | 'reporterId'>) => void;
   /** Creazione (B-17): un solo dialogo, aperto da ovunque con il contesto di partenza. */
   createRequest: CreateRequest | null;
   openCreate: (r?: CreateRequest) => void;
@@ -149,6 +158,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const bump = useCallback(() => setRev((r) => r + 1), []);
   const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>(auditSeed);
+  const [dms, setDms] = useState<DirectMessage[]>(directMessages);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [deletions, setDeletions] = useState<Record<string, { requestedAt: string; scheduledFor: string } | undefined>>({});
   // Le azioni «Annulla» vengono chiamate più tardi: leggono lo stato attuale, non quello del momento in cui sono nate.
   const objectsRef = useRef(objects);
@@ -343,6 +355,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deletion: deletions[persona],
       requestDeletion: () => setDeletions((x) => ({ ...x, [persona]: { requestedAt: NOW.toISOString(), scheduledFor: addDays(NOW.toISOString(), COOLING_OFF_DAYS) } })),
       cancelDeletion: () => setDeletions((x) => ({ ...x, [persona]: undefined })),
+      dms,
+      sendDm: (toId, text) => {
+        setDms((x) => [...x, { id: `dm${Date.now().toString(36)}`, fromId: persona, toId, text, at: new Date().toISOString() }]);
+        // Rispondere chiude la conversazione tra quelle da gestire.
+        setDoneByPersona((x) => ({ ...x, [persona]: [...new Set([...(x[persona] ?? []), dmKey(toId)])] }));
+      },
+      blocks,
+      blockPerson: (id) => setBlocks((x) => (x.some((b) => b.blockerId === persona && b.blockedId === id) ? x : [...x, { blockerId: persona, blockedId: id, at: new Date().toISOString() }])),
+      unblockPerson: (id) => setBlocks((x) => x.filter((b) => !(b.blockerId === persona && b.blockedId === id))),
+      reports,
+      reportPerson: (r) => setReports((x) => [...x, { ...r, id: `r${x.length + 1}`, at: new Date().toISOString(), reporterId: persona }]),
       createRequest,
       openCreate: (r = {}) => setCreateRequest(r),
       closeCreate: () => setCreateRequest(null),
@@ -370,7 +393,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setObjects((m) => { const n = new Map(m); n.delete(id); return n; });
       },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest, audit, log, deletions]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest, audit, log, deletions, dms, blocks, reports]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

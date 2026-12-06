@@ -215,6 +215,70 @@ select pg_temp.ok((select count(*) from public.access_log where scope_keys = arr
 select pg_temp.fails($$select public.explain_membership('00000000-0000-4000-8000-000000000001', 'org', 'circ-navigli')$$, 'spiegazione: nessuna spiegazione dall’alto');
 reset role;
 set role authenticated;
+\echo '— Conversazioni dirette'
+create function pg_temp.err(stmt text) returns text language plpgsql as $$
+begin execute stmt; return null; exception when others then return sqlerrm; end $$;
+grant execute on function pg_temp.err(text) to authenticated;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok(public.send_direct_message(:'marco', 'Ciao Marco, sabato vengo anch''io!') is not null, 'si scrive a chi condivide uno spazio');
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000007', 'ciao')$$, 'non si scrive a chi non si può vedere');
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000002', '   ')$$, 'messaggio vuoto rifiutato');
+select pg_temp.fails($$insert into public.direct_messages (conversation_id, author, body) select id, auth.uid(), 'x' from public.conversations limit 1$$, 'nessuna scrittura diretta nella tabella dei messaggi');
+select pg_temp.ok((select count(*) from public.conversations) = 1 and (select count(*) from public.direct_messages) = 1, 'si leggono solo le proprie conversazioni');
+select set_config('request.jwt.claim.sub', :'marco', false);
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000006', 'ciao')$$, 'chi accetta solo i coordinatori: rifiutato chi non coordina');
+select pg_temp.ok(authz.can_message(:'luca', :'davide') is null, '… accettato chi coordina uno dei suoi spazi');
+select pg_temp.ok((select count(*) from public.conversations) = 2, 'Marco vede le conversazioni con Luca e con Giulia');
+select public.block_person(:'giulia');
+select pg_temp.ok((select count(*) from public.conversations) = 1 and not exists (select 1 from public.direct_messages where author = :'giulia'), 'chi blocchi sparisce dalle tue conversazioni');
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000002', 'ci sei?')$$, 'chi è bloccato non può scrivere');
+reset role;
+begin;
+insert into public.profiles (person_id, messages_from) values (:'luca', 'solo_io');
+set role authenticated;
+select pg_temp.ok(pg_temp.err($$select public.send_direct_message('00000000-0000-4000-8000-000000000002', 'x')$$)
+                  = pg_temp.err($$select public.send_direct_message('00000000-0000-4000-8000-000000000004', 'x')$$), 'il blocco non si rivela: stesso rifiuto di chi non accetta messaggi');
+reset role;
+rollback;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok((select count(*) from public.blocks) = 0, 'chi è bloccato non vede i blocchi altrui');
+select set_config('request.jwt.claim.sub', :'marco', false);
+select public.unblock_person(:'giulia');
+select pg_temp.ok((select count(*) from public.conversations) = 2, 'sblocco: la conversazione torna');
+reset role;
+-- Davide scrive a Marco: Marco ora può rispondergli, anche se Davide accetta solo i coordinatori.
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'davide', false);
+select public.send_direct_message(:'marco', 'Ti mando i file della locandina?');
+select set_config('request.jwt.claim.sub', :'marco', false);
+select pg_temp.ok(public.send_direct_message(:'davide', 'Sì, grazie!') is not null, 'a chi ti ha scritto rispondi sempre');
+select pg_temp.ok(public.report_person(:'luca', 'spam', 'Prova di segnalazione', 5, true) > 0, 'segnalazione inviata');
+select pg_temp.ok((select jsonb_array_length(excerpt) from public.reports) = 1 and (select reporter from public.reports) = :'marco', 'segnalazione: allega solo i messaggi della conversazione');
+select pg_temp.ok(exists (select 1 from public.blocks where blocked = :'luca'), 'segnalazione: blocca anche, se scelto');
+select set_config('request.jwt.claim.sub', :'luca', false);
+select pg_temp.ok((select count(*) from public.reports) = 0, 'chi è segnalato non vede la segnalazione');
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000002', 'ci sei?')$$, '… e non può più scrivere a chi l’ha segnalato');
+reset role;
+insert into public.moderators values (:'anna');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'anna', false);
+select pg_temp.ok((select count(*) from public.reports) = 1 and (select count(*) from public.direct_messages) = 0, 'il gruppo di garanzia legge le segnalazioni, non le conversazioni');
+reset role;
+begin;
+insert into public.conversations (started_by) select :'giulia' from generate_series(1, 20);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.fails($$select public.send_direct_message('00000000-0000-4000-8000-000000000004', 'ciao')$$, 'limite: al massimo 20 nuove conversazioni al giorno');
+reset role;
+rollback;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'giulia', false);
+select pg_temp.ok(jsonb_array_length(public.my_data_export()->'messaggi_diretti_scritti') = 1 and position(:'marco' in (public.my_data_export()->'messaggi_diretti_scritti')::text) = 0, 'esportazione: i messaggi diretti scritti, senza il destinatario');
+reset role;
+
 \echo '— I miei dati'
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'luca', false);
@@ -238,6 +302,7 @@ select pg_temp.ok(not exists (select 1 from public.people where id = :'giulia') 
 select pg_temp.ok((select count(*) from public.objects where id like 'discussione-%' and owner_id = :'luca') = 1, 'cancellazione: la discussione resta, ora a chi coordina il circolo');
 select pg_temp.ok(current_setting('ora.giulia_azioni')::int > 0 and (select count(*) from public.access_log where actor = :'giulia') = 0 and (select count(*) from public.access_log) >= current_setting('ora.log_prima')::int, 'cancellazione: il registro resta, con l’autore anonimo');
 select pg_temp.fails($$update public.access_log set action = 'x' where actor is null$$, 'registro: l’anonimizzazione non apre ad altre modifiche');
+select pg_temp.ok(exists (select 1 from public.direct_messages where author is null and body like 'Ciao Marco%') and exists (select 1 from public.conversations where person_a is null and person_b = :'marco'), 'cancellazione: i messaggi diretti restano a chi li ha ricevuti, senza autore');
 reset role;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);

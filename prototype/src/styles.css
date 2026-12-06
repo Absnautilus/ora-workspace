@@ -1225,3 +1225,18 @@ html:has(.save-bar.is-dirty) { scroll-padding-bottom: calc(var(--nav-h) + var(--
 .form-card + .form-card { margin-top: var(--s4); }
 .confirm-field { margin: var(--s3) 0; }
 .form-card [role="status"] { overflow-wrap: anywhere; }
+
+/* ===== v3.2 — Conversazioni dirette (B-30) ===== */
+.tag-dm { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--r-pill); font-size: .75rem; font-weight: 600; background: var(--c-surface); border: 1px solid var(--c-hair); color: var(--c-ink); }
+.write-action { margin-top: var(--s3); }
+.write-action .muted { display: flex; gap: 6px; align-items: flex-start; }
+.write-action .muted .icon { flex: none; margin-top: 3px; }
+.dm-detail .notice-compact { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--s3); overflow-wrap: anywhere; }
+.dm-detail .notice-compact .icon { flex: none; margin-top: 2px; }
+.dm-detail .notice-compact a { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+.blocked-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.blocked-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--c-hair); }
+.report-form .radio-list { margin-bottom: var(--s2); }
+.report-sent p { margin: 0 0 var(--s2); }
+.report-sent .notice-title { display: flex; gap: 6px; align-items: center; }
+.dm-safety { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--c-hair); }

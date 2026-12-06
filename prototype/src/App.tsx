@@ -14,12 +14,13 @@ import { Inbox } from './views/Inbox';
 import { Lavoro } from './views/Lavoro';
 import { Oggi } from './views/Oggi';
 import { DeletionPending } from './views/MieiDati';
+import { dmInbox } from './components/DirectThread';
 import { Profilo } from './views/Profilo';
 import { Spazi } from './views/Spazi';
 
-/** Titolo della vista visibile (in Inbox su mobile la lista è nascosta quando è aperto un dettaglio). */
+/** Titolo della vista visibile: il dettaglio aperto prima della lista (in Inbox su mobile la lista è nascosta). */
 const visibleH1 = () =>
-  [...document.querySelectorAll<HTMLElement>('.split-detail h1, main h1')].find((h) => h.offsetParent !== null) ?? null;
+  [...document.querySelectorAll<HTMLElement>('.split-detail h1'), ...document.querySelectorAll<HTMLElement>('main h1')].find((h) => h.offsetParent !== null) ?? null;
 
 const NAV: { s: Section; label: string }[] = [
   { s: 'oggi', label: 'Oggi' },
@@ -35,7 +36,7 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const first = useRef(true);
-  const inboxCount = inboxThreads(app.persona, app.objects).filter((t) => !app.done.has(t.objectId)).length + openInvites(directory, app.persona).length;
+  const inboxCount = inboxThreads(app.persona, app.objects).filter((t) => !app.done.has(t.objectId)).length + openInvites(directory, app.persona).length + dmInbox(app).pendingCount;
 
   // Cambio pagina: titolo del documento e focus sul titolo della nuova vista (annunciato dai lettori di schermo).
   useEffect(() => {
@@ -109,7 +110,7 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {(route.section === 'oggi' || (route.section === 'profilo' && !route.id)) && <DeletionPending />}
         {route.section === 'oggi' && <Oggi />}
-        {route.section === 'inbox' && <Inbox id={route.id} />}
+        {route.section === 'inbox' && <Inbox id={route.id} tab={route.tab} />}
         {route.section === 'agenda' && <Agenda id={route.id} />}
         {route.section === 'lavoro' && <Lavoro id={route.id} />}
         {route.section === 'spazi' && <Spazi id={route.id} tab={route.tab} />}

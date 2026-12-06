@@ -7,6 +7,8 @@ import { EmptyState, PageHeader, StateView } from '../components/ui';
 import { directory as dir } from '../data/fixtures';
 import { hostOf, parseLink, person, ROLE_LABEL, serviceNameOf, spaceName } from '../data/selectors';
 import { MieiDati } from './MieiDati';
+import { messageCheck, reasonText, WriteButton } from '../components/DirectThread';
+import { messagesBetween } from '../data/directMessages';
 import { useApp } from '../state/app';
 import { href } from '../state/router';
 
@@ -69,6 +71,7 @@ function OtherProfile({ id }: { id: string }) {
           <section aria-labelledby="pc-info">
             <h2 id="pc-info" className="sr-only">Cosa condivide con te</h2>
             <ProfileCard p={p} show={show} />
+            <WriteAction id={id} />
           </section>
           <aside className="aside-card" aria-labelledby="pc-common">
             <h2 id="pc-common" className="h-small">Spazi in comune <span className="count">{common.length}</span></h2>
@@ -312,6 +315,8 @@ function MyProfile() {
               </fieldset>
             </section>
 
+            <MessagesSettings uid={uid} value={p.messagesFrom ?? 'spazi'} onChange={(v) => set('messagesFrom', v)} />
+
             <section className="card form-card" aria-labelledby={`${uid}-s4`}>
               <div className="label-row">
                 <h2 id={`${uid}-s4`} className="h-section">Collegamenti personali</h2>
@@ -409,5 +414,56 @@ function VisSelect({ f, value, onChange, uid }: { f: Field; value: ProfileAudien
         {(Object.keys(AUDIENCE_LABEL) as ProfileAudience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
       </select>
     </span>
+  );
+}
+
+/** Sotto il profilo di un'altra persona: scrivere, oppure il motivo per cui non si può. */
+function WriteAction({ id }: { id: string }) {
+  const app = useApp();
+  const c = messageCheck(app, id);
+  const existing = messagesBetween(app.persona, id, app.dms).length > 0;
+  return (
+    <div className="write-action">
+      {c.ok || existing ? <WriteButton to={id} className="btn btn-primary" /> : <p className="muted"><Icon name="lock" size={16} /> {reasonText(c, id)}</p>}
+    </div>
+  );
+}
+
+const MESSAGES_FROM: Record<ProfileAudience, string> = {
+  spazi: 'Chi condivide uno spazio con te',
+  coordinatori: 'Solo chi coordina i tuoi spazi',
+  solo_io: 'Nessuno',
+};
+
+/** Chi può iniziare una conversazione diretta, e le persone bloccate (lo sblocco vale subito, non serve salvare). */
+function MessagesSettings({ uid, value, onChange }: { uid: string; value: ProfileAudience; onChange: (v: ProfileAudience) => void }) {
+  const app = useApp();
+  const blocked = app.blocks.filter((b) => b.blockerId === app.persona);
+  return (
+    <section className="card form-card" aria-labelledby={`${uid}-sm`}>
+      <h2 id={`${uid}-sm`} className="h-section">Messaggi diretti</h2>
+      <fieldset className="radio-list" aria-describedby={`${uid}-smh`}>
+        <legend>Chi può iniziare una conversazione con te</legend>
+        {(Object.keys(MESSAGES_FROM) as ProfileAudience[]).map((a) => (
+          <label key={a} className="radio"><input type="radio" name={`${uid}-mf`} checked={value === a} onChange={() => onChange(a)} /><span>{MESSAGES_FROM[a]}</span></label>
+        ))}
+      </fieldset>
+      <p id={`${uid}-smh`} className="hint">A chi ti ha già scritto puoi sempre rispondere. Nessuno può scrivere a più persone insieme.</p>
+      <h3 className="pc-h">Persone bloccate <span className="count">{blocked.length}</span></h3>
+      {blocked.length === 0 ? (
+        <p className="hint">Nessuna. Puoi bloccare una persona dalla conversazione con lei: non potrà scriverti e non riceverà avvisi.</p>
+      ) : (
+        <ul className="blocked-list">
+          {blocked.map((b) => (
+            <li key={b.blockedId}>
+              <span>{person(b.blockedId).name}</span>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => { app.unblockPerson(b.blockedId); app.notify(`Hai sbloccato ${person(b.blockedId).name}.`, () => app.blockPerson(b.blockedId)); }}>
+                Sblocca<span className="sr-only"> {person(b.blockedId).name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

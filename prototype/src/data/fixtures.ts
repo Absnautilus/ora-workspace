@@ -2,6 +2,7 @@
  * DATI SINTETICI. Nomi, organizzazioni e numeri sono inventati.
  * Nessun dato reale di persone iscritte deve mai entrare in questo file.
  */
+import type { DirectMessage } from './directMessages';
 import type { Directory, LinkItem, Profile, SharedObject } from '../auth/types';
 
 /** "Adesso" fisso, per rendere il prototipo riproducibile. */
@@ -417,12 +418,19 @@ export const profiles: Profile[] = [
   {
     personId: 'p-davide', displayName: 'Davide Rinaldi',
     bio: 'Grafico, curo i social del gruppo. Arrivo dal Circolo NoLo.', skills: ['Grafica', 'Social media', 'Video'], availability: ['Occasionalmente'],
-    contactPref: 'ora', links: [{ id: 'pl2', url: 'https://www.example.org/davide-lavori', label: 'Lavori' }], visibility: vis({ links: 'solo_io' }),
+    contactPref: 'ora', messagesFrom: 'coordinatori', links: [{ id: 'pl2', url: 'https://www.example.org/davide-lavori', label: 'Lavori' }], visibility: vis({ links: 'solo_io' }),
   },
   {
     // Ha chiesto di entrare nel Gruppo Grafica: chi lo coordina vede il profilo per decidere.
     personId: 'p-irene', displayName: 'Irene Valli', pronouns: 'lei',
     bio: 'Studio comunicazione visiva. Vorrei dare una mano con le locandine del quartiere.', skills: ['Grafica', 'Fotografia'], availability: ['Weekend'],
-    contactPref: 'ora', links: [{ id: 'pl3', url: 'https://www.behance.net/esempio-irene', label: 'Portfolio' }], visibility: vis({ bio: 'coordinatori', skills: 'coordinatori', links: 'coordinatori' }),
+    contactPref: 'ora', messagesFrom: 'coordinatori', links: [{ id: 'pl3', url: 'https://www.behance.net/esempio-irene', label: 'Portfolio' }], visibility: vis({ bio: 'coordinatori', skills: 'coordinatori', links: 'coordinatori' }),
   },
+];
+
+/** Conversazioni dirette sintetiche (B-30): due persone per conversazione, solo tra chi condivide uno spazio. */
+export const directMessages: DirectMessage[] = [
+  { id: 'dm1', fromId: 'p-sara', toId: 'p-luca', text: 'Ciao Luca, mi mandi quante persone del circolo vengono alla conferenza regionale?', at: '2026-12-03T18:40' },
+  { id: 'dm2', fromId: 'p-luca', toId: 'p-sara', text: 'Te lo confermo domani dopo il direttivo.', at: '2026-12-03T19:05' },
+  { id: 'dm3', fromId: 'p-luca', toId: 'p-marco', text: 'Ciao Marco, sabato riesci a portare il banchetto al parco Trotter? Io arrivo verso le 10.', at: '2026-12-04T08:30' },
 ];

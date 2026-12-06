@@ -128,3 +128,14 @@ insert into public.profiles (person_id, bio, skills, vis_bio, vis_skills) values
 insert into public.memberships (person_id, scope_type, scope_id, role, status, invited_by, invited_at, invite_note) values
   ('00000000-0000-4000-8000-000000000001', 'group', 'g-grafica', 'collaboratore', 'invitato', '00000000-0000-4000-8000-000000000004', '2026-12-04T08:40:00Z', 'Ci servono foto per la locandina dell’assemblea: ti va di darci una mano?');
 
+
+-- Conversazioni dirette (B-30), come nel prototipo. Davide e Irene ricevono messaggi solo da chi coordina i loro spazi.
+update public.profiles set messages_from = 'coordinatori'
+  where person_id in ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000009');
+insert into public.conversations (id, person_a, person_b, started_by, created_at) values
+  ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', '2026-12-03T17:40:00Z'),
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000004', '2026-12-04T07:30:00Z');
+insert into public.direct_messages (conversation_id, author, body, created_at) values
+  ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'Ciao Luca, mi mandi quante persone del circolo vengono alla conferenza regionale?', '2026-12-03T17:40:00Z'),
+  ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'Te lo confermo domani dopo il direttivo.', '2026-12-03T18:05:00Z'),
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', 'Ciao Marco, sabato riesci a portare il banchetto al parco Trotter? Io arrivo verso le 10.', '2026-12-04T07:30:00Z');
