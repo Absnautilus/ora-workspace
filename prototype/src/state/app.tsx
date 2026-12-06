@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Grant, JoinPolicy, LinkItem, Profile, Role, SharedObject } from '../auth/types';
-import { directory, favoritesByPerson, links as baseLinks, profiles as baseProfiles, objectMap as baseObjects, tasks as baseTasks, type TaskStatus } from '../data/fixtures';
+import { descriptions, directory, events, favoritesByPerson, links as baseLinks, messages, profiles as baseProfiles, objectMap as baseObjects, tasks, type TaskStatus } from '../data/fixtures';
+import type { CreatableKind } from '../auth/engine';
 
 export type PersonaId = 'p-giulia' | 'p-marco' | 'p-sara' | 'p-luca';
 export const PERSONAS: { id: PersonaId; label: string; descr: string }[] = [
@@ -60,6 +61,20 @@ interface AppState {
   respondInvite: (groupId: string, accept: boolean) => void;
   /** Ripristina esattamente una riga (per Annulla). */
   restoreMembership: (m: import('../auth/types').Membership) => void;
+  /** Creazione (B-17): un solo dialogo, aperto da ovunque con il contesto di partenza. */
+  createRequest: CreateRequest | null;
+  openCreate: (r?: CreateRequest) => void;
+  closeCreate: () => void;
+  createContent: (d: NewContent) => string;
+  removeContent: (id: string) => void;
+}
+
+export interface CreateRequest { kind?: CreatableKind; scopeId?: string }
+export interface NewContent {
+  kind: CreatableKind; title: string; homeScope: { type: 'org' | 'group'; id: string }; grants: Grant[];
+  description?: string;
+  event?: { start: string; end: string; place: string };
+  task?: { assigneeId: string; due: string };
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -75,7 +90,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [objects, setObjects] = useState(() => new Map(baseObjects));
   const [statuses, setStatuses] = useState<Record<string, TaskStatus>>(() =>
-    Object.fromEntries(baseTasks.map((t) => [t.objectId, t.status])),
+    Object.fromEntries(tasks.map((t) => [t.objectId, t.status])),
   );
   const [rsvpByPersona, setRsvpByPersona] = useState<Record<string, Record<string, Rsvp | undefined>>>({
     'p-marco': { 'ev-pulizia': 'si' },
@@ -90,6 +105,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [links, setLinks] = useState<LinkItem[]>(baseLinks);
   const [profiles, setProfiles] = useState<Record<string, Profile>>(() => Object.fromEntries(baseProfiles.map((p) => [p.personId, p])));
   const bump = useCallback(() => setRev((r) => r + 1), []);
+  const [createRequest, setCreateRequest] = useState<CreateRequest | null>(null);
 
   const notify = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current);
@@ -232,8 +248,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ms.push(m);
         bump();
       },
+      createRequest,
+      openCreate: (r = {}) => setCreateRequest(r),
+      closeCreate: () => setCreateRequest(null),
+      // Nel prototipo i dettagli vivono negli elenchi sintetici; in produzione è una sola RPC (public.create_object).
+      createContent: (d) => {
+        const id = `nuovo-${d.kind}-${Date.now().toString(36)}`;
+        const o: SharedObject = { id, kind: d.kind, title: d.title, ownerId: persona, grants: d.grants, homeScope: d.homeScope };
+        if (d.event) events.push({ objectId: id, ...d.event });
+        if (d.task) { tasks.push({ objectId: id, ...d.task, status: 'da_fare' }); setStatuses((x) => ({ ...x, [id]: 'da_fare' })); }
+        if (d.kind === 'discussione' && d.description) messages.push({ objectId: id, authorId: persona, text: d.description, at: new Date().toISOString() });
+        else if (d.description) descriptions[id] = d.description;
+        setObjects((m) => new Map(m).set(id, o));
+        if (d.kind === 'evento') setRsvpByPersona((x) => ({ ...x, [persona]: { ...(x[persona] ?? {}), [id]: 'si' } }));
+        return id;
+      },
+      removeContent: (id) => {
+        for (const list of [events, tasks, messages] as { objectId: string }[][]) {
+          for (let i = list.length - 1; i >= 0; i--) if (list[i].objectId === id) list.splice(i, 1);
+        }
+        delete descriptions[id];
+        setObjects((m) => { const n = new Map(m); n.delete(id); return n; });
+      },
     };
-  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles]);
+  }, [persona, demoState, objects, statuses, rsvpByPersona, doneByPersona, favs, onboarding, toast, notify, extraMessages, rev, bump, links, profiles, createRequest]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

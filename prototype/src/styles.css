@@ -582,7 +582,7 @@ body::before {
 .onb-next { background: var(--glass-strong); border-color: var(--glass-border); box-shadow: var(--glass-shadow); }
 .split-has-detail .split-detail { background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 
-.toast { background: rgb(36 38 32 / .86); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgb(255 255 255 / .12); box-shadow: 0 1px 0 rgb(255 255 255 / .1) inset, var(--sh-3); }
+.toast { background: rgb(36 38 32 / .97); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgb(255 255 255 / .12); box-shadow: 0 1px 0 rgb(255 255 255 / .1) inset, var(--sh-3); }
 .modal { background: var(--glass-strong); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), var(--sh-3); }
 .modal-foot { background: rgb(247 248 244 / .7); }
 .modal::backdrop { background: rgb(36 38 32 / .32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -1109,3 +1109,46 @@ html:has(.save-bar.is-dirty) { scroll-padding-bottom: calc(var(--nav-h) + var(--
 .invite-notice .smark { flex: none; }
 .state-line { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .875rem; font-weight: 600; color: var(--warn); }
 .sub-h { display: flex; align-items: center; gap: 8px; margin: var(--s5) 0 var(--s2); }
+
+/* ===== v2.9 — Crea (B-17) ===== */
+.create-trigger { min-height: 40px; padding: 0 14px; gap: 6px; flex: none; }
+@media (max-width: 599px) {
+  .create-trigger { width: var(--target); height: var(--target); min-height: var(--target); padding: 0; justify-content: center; border-radius: var(--r-pill); }
+  .create-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.create-form { display: grid; gap: var(--s4); }
+.create-form > .field, .create-form fieldset { margin: 0; }
+.kind-picker { border: 0; padding: 0; }
+.kind-picker legend { font-weight: 600; margin-bottom: var(--s2); }
+.kind-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+@media (min-width: 720px) { .kind-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kind-opt { position: relative; display: block; }
+.kind-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.kind-card { display: grid; gap: 2px; min-height: 76px; padding: 12px; border: 1px solid var(--c-hair); border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-ink-2); }
+.kind-card .icon { color: var(--c-ink-2); margin-bottom: 4px; }
+.kind-name { font-weight: 700; color: var(--c-ink); }
+.kind-hint { font-size: .8125rem; overflow-wrap: anywhere; }
+.kind-opt input:checked + .kind-card { border: 2px solid var(--c-ink); padding: 11px; box-shadow: var(--sh-1); }
+.kind-opt input:focus-visible + .kind-card { outline: 3px solid var(--focus, #1F4E8C); outline-offset: 2px; }
+.create-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+@media (min-width: 600px) { .create-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .create-row .create-wide { grid-column: 1 / -1; } }
+.create-row .field { margin: 0; }
+.create-where { display: grid; gap: var(--s3); min-width: 0; }
+.create-where label { font-weight: 700; }
+.create-audience legend { font-weight: 600; }
+.create-where .field { margin: 0; }
+.create-where select { max-width: 100%; }
+.create-where .radio-list { margin: 0; }
+.create-preview { padding: var(--s4); border-radius: var(--r-lg); background: var(--c-canvas); border: 1px solid var(--c-hair); display: grid; gap: var(--s2); }
+.create-preview .h-small { margin: 0; display: flex; gap: 6px; align-items: center; }
+.create-preview p { margin: 0; overflow-wrap: anywhere; }
+.preview-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .875rem; color: var(--c-ink-2); }
+.preview-facts li { display: flex; gap: 8px; align-items: flex-start; }
+.preview-facts .icon { flex: none; margin-top: 2px; }
+.kind-name { display: flex; align-items: center; gap: 4px; }
+/* Barra superiore a 320 px: con «Crea» il marchio resta solo come simbolo (il nome è nell'aria-label del link). */
+@media (max-width: 379px) {
+  .topbar { gap: 6px; }
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .brand { min-width: var(--target); justify-content: center; }
+}

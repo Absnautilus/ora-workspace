@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
+import { CreateDialog } from './components/CreateDialog';
 import { SearchDialog } from './components/SearchDialog';
 import { Avatar, Modal, ToastRegion } from './components/ui';
 import { inboxThreads, person } from './data/selectors';
 import { openInvites } from './auth/engine';
 import { directory } from './data/fixtures';
 import { PERSONAS, useApp, type DemoState, type PersonaId } from './state/app';
-import { href, useRoute, type Section } from './state/router';
+import { href, useRoute, type Route, type Section } from './state/router';
+import type { CreateRequest } from './state/app';
 import { Agenda } from './views/Agenda';
 import { Inbox } from './views/Inbox';
 import { Lavoro } from './views/Lavoro';
@@ -60,6 +62,7 @@ export function App() {
   }, []);
 
   const me = person(app.persona);
+  const createFrom = (): CreateRequest => createContext(route, app.objects);
 
   return (
     <div className="app">
@@ -71,6 +74,9 @@ export function App() {
         </a>
         <button className="search-trigger" onClick={() => setSearchOpen(true)} aria-keyshortcuts="Control+K /">
           <Icon name="search" /> <span className="search-label">Cerca</span> <kbd className="kbd-hint" aria-hidden="true">/</kbd>
+        </button>
+        <button className="btn btn-primary create-trigger" onClick={() => app.openCreate(createFrom())}>
+          <Icon name="plus" size={18} /> <span className="create-label">Crea</span>
         </button>
         <button className="demo-trigger" onClick={() => setDemoOpen(true)}>
           <span className="demo-tag"><Icon name="demo" size={12} />Demo<span className="sr-only">: cambia persona o stato del prototipo</span></span>
@@ -109,10 +115,20 @@ export function App() {
       </main>
 
       <ToastRegion />
+      <CreateDialog />
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
       <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
+}
+
+/** «Crea» parte dal contesto in cui si è: lo spazio aperto, o lo spazio del contenuto aperto. */
+function createContext(route: Route, objects: Map<string, import('./auth/types').SharedObject>): CreateRequest {
+  const kind = route.section === 'agenda' ? 'evento' : route.section === 'lavoro' ? 'attivita' : undefined;
+  if (route.section === 'spazi' && route.id && route.id !== 'mappa' && route.id !== 'aiuto') return { scopeId: route.id };
+  if (route.section === 'spazi' && route.id === 'aiuto' && route.tab) return { scopeId: route.tab };
+  const obj = route.id ? objects.get(route.id) : undefined;
+  return { kind, scopeId: obj?.homeScope.id };
 }
 
 function DemoPanel({ open, onClose }: { open: boolean; onClose: () => void }) {

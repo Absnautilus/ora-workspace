@@ -200,6 +200,21 @@ Chi coordina vede gli inviti aperti in *Gestione* e può ritirarli. Chi rifiuta 
 
 Alternativa scartata: una ricerca per competenza su tutta la rete. Sarebbe comoda, ma trasformerebbe i profili in un archivio interrogabile da chiunque abbia un ruolo, contro il principio di minimizzazione.
 
+**Crea (B-17).** Un solo pulsante «Crea» nella barra in alto, sempre nello stesso posto, più «Crea qui» nella pagina di ogni spazio di cui si fa parte. Apre lo stesso modulo per discussione, evento, attività e documento.
+- **Parte dal contesto.** «Dove lo pubblichi?» è già impostato sullo spazio da cui si arriva: lo spazio aperto, o lo spazio del contenuto aperto. Da *Agenda* il tipo proposto è «Evento», da *Lavoro* «Attività». Senza contesto si propone lo spazio **più piccolo** in cui si può creare quel tipo.
+- **Mai «tutta la rete» per default.** Il pubblico iniziale è «Chi fa parte di [spazio]». I livelli sotto sono una scelta esplicita, con il numero di spazi coinvolti. «Solo io, per ora» crea una bozza.
+- **Chi lo vedrà, prima di pubblicare.** Il riquadro dice quante persone circa, chi **non** lo vede (i livelli sopra, finché non si condivide) e chi riceve un avviso. Per gli eventi: compare nelle agende, nessuna notifica a tutti. Per le attività si avvisa solo la persona assegnata.
+- **Limiti spiegati subito, non al salvataggio.** Lo spazio sta in cima al modulo. Se in quello spazio il ruolo non basta (un evento nel circolo pubblicato da chi è solo volontario), un avviso lo dice e offre due vie: «Proponilo come discussione» oppure «Scegli [uno spazio in cui puoi]».
+- **Un solo oggetto.** Il contenuto nasce in uno spazio. Per mostrarlo altrove si usa «Condividi», senza copie.
+- **Dopo la creazione** si apre la pagina del nuovo contenuto. Il messaggio di conferma ripete dove è nato e quante persone lo vedono, con **Annulla**.
+
+Regola di creazione: le discussioni le apre chiunque faccia parte dello spazio; documenti e attività chi è almeno volontario/a; gli eventi chi è almeno collaboratore/trice. La regola vale nel database (`authz.can_create`, policy `objects_insert`, RPC `create_object`), non solo nell'interfaccia.
+
+Alternative scartate:
+- un modulo diverso per ogni tipo, in punti diversi: più passaggi e più cose da imparare;
+- uno spazio scelto in fondo al modulo: il limite di ruolo emergeva solo al salvataggio, dopo aver compilato tutto (l'abbiamo provato nel prototipo);
+- un default «tutti i miei spazi»: comodo, ma moltiplica il pubblico e le notifiche senza che nessuno l'abbia deciso.
+
 ## Modelli di interazione standard (per ridurre il carico cognitivo)
 
 | Situazione | Pattern scelto | Perché |

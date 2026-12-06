@@ -169,6 +169,28 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-invalid')) === 'true', `${tag} profilo: il link del riepilogo porta al campo da correggere`);
+
+  // Crea (B-17): dal pulsante globale, con il contesto della pagina, solo tastiera
+  await page.goto(`${BASE}?persona=p-marco#/spazi/g-ambiente`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await settle(page);
+  const trigger = page.getByRole('banner').getByRole('button', { name: 'Crea' });
+  await trigger.press('Enter');
+  await page.waitForSelector('dialog[open]');
+  ok((await active(page)).tag === 'INPUT' && await page.evaluate(() => document.activeElement?.id.endsWith('-title')), `${tag} crea: il focus parte dal titolo`);
+  ok(await page.locator('dialog[open] select').first().inputValue() === 'g-ambiente', `${tag} crea: «Dove lo pubblichi?» parte dallo spazio aperto`);
+  ok(await page.getByRole('radio', { name: /^Chi fa parte di Gruppo Ambiente/ }).isChecked(), `${tag} crea: il pubblico di default è lo spazio, non la rete`);
+  await page.getByRole('radio', { name: /^Discussione/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  ok(await page.getByRole('radio', { name: /^Evento/ }).isChecked(), `${tag} crea: le frecce cambiano il tipo`);
+  await page.getByLabel('Titolo').focus();
+  await page.keyboard.type('Pulizia del fosso');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true');
+  ok(await page.evaluate(() => document.activeElement?.id.endsWith('-date')), `${tag} crea: Invio con errori porta al primo campo da correggere`);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  ok((await active(page)).text === 'Crea', `${tag} crea: Esc chiude e il focus torna al pulsante`);
   await page.close();
 }
 

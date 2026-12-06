@@ -76,7 +76,7 @@ for (const vp of viewports) {
   await check(page, `${vp.name} dialogo modello di accesso`);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Crea un sottogruppo' }).click();
-  await page.getByRole('button', { name: 'Crea', exact: true }).click();
+  await page.getByRole('button', { name: 'Crea il sottogruppo' }).click();
   await check(page, `${vp.name} dialogo sottogruppo con errore`);
   await page.keyboard.press('Escape');
   // Mappa: regole visibili, tutto espanso, ricerca attiva
@@ -123,6 +123,24 @@ for (const vp of viewports) {
   await page.getByLabel('Informatica', { exact: true }).check();
   await page.getByLabel('Fotografia', { exact: true }).uncheck();
   await check(page, `${vp.name} trova aiuto senza risultati`);
+  // Crea (B-17): limite di ruolo, errori di convalida, contenuto creato
+  await page.goto(`${BASE}?persona=p-marco#/spazi/circ-navigli`);
+  await page.waitForSelector('main h1 >> visible=true');
+  await page.getByRole('button', { name: 'Crea qui' }).click();
+  await page.getByRole('radio', { name: /^Evento/ }).check();
+  await check(page, `${vp.name} crea: ruolo insufficiente`);
+  await page.getByRole('button', { name: /^Pubblica in/ }).click();
+  await check(page, `${vp.name} crea: errori`);
+  await page.getByRole('button', { name: 'Scegli Gruppo Grafica' }).click();
+  await page.getByLabel('Titolo').fill('Riunione grafica');
+  await page.getByLabel('Giorno').fill('2026-12-12');
+  await page.getByLabel('Luogo').fill('Online');
+  await page.getByRole('radio', { name: /^Attività/ }).check();
+  await check(page, `${vp.name} crea: attività`);
+  await page.getByRole('textbox', { name: 'Scadenza' }).fill('2026-12-12');
+  await page.getByRole('button', { name: /^Pubblica in/ }).click();
+  await page.waitForSelector('main h1 >> visible=true');
+  await check(page, `${vp.name} crea: attività creata`);
   await ctx.close();
 }
 

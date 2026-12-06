@@ -489,7 +489,7 @@ function Subgroups({ groupId }: { groupId: string }) {
         <p className="hint"><Icon name="info" size={16} /> Questo è già un sottogruppo: per restare leggibile la struttura si ferma a {MAX_GROUP_DEPTH} livelli.</p>
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="Crea un sottogruppo"
-        footer={<><button className="btn btn-ghost" onClick={() => setOpen(false)}>Annulla</button><button className="btn btn-primary" onClick={create}>Crea</button></>}>
+        footer={<><button className="btn btn-ghost" onClick={() => setOpen(false)}>Annulla</button><button className="btn btn-primary" onClick={create}>Crea il sottogruppo</button></>}>
         <div className="field">
           <label htmlFor="sg-name">Nome</label>
           <input id="sg-name" type="text" className="input" data-autofocus value={name} aria-invalid={!!error} aria-describedby={error ? 'sg-err' : 'sg-help'} onChange={(e) => { setName(e.target.value); setError(''); }} />

@@ -386,3 +386,76 @@ export function openInvites(dir: Directory, personId: string): Membership[] {
   return dir.memberships.filter((m) => m.personId === personId && m.status === 'invitato' && !!m.invite
     && !membershipsOf(dir, personId).some((x) => x.scope.id === m.scope.id));
 }
+
+/* ---------- Creazione di contenuti (B-17) ---------- */
+
+export type CreatableKind = 'evento' | 'attivita' | 'documento' | 'discussione';
+export const CREATABLE: CreatableKind[] = ['discussione', 'evento', 'attivita', 'documento'];
+
+/**
+ * Ruolo minimo, nello spazio in cui il contenuto nasce, per crearlo.
+ * Una discussione la apre chiunque ne faccia parte; un evento finisce nel calendario
+ * di tutte le persone dello spazio, quindi lo pubblica chi collabora o coordina.
+ * Stessa tabella lato server: authz.min_role_to_create.
+ */
+export const CREATE_MIN_ROLE: Record<CreatableKind, Role> = {
+  discussione: 'iscritto', documento: 'volontario', attivita: 'volontario', evento: 'collaboratore',
+};
+
+/** Diritto che ricevono le persone dello spazio: commentare dove serve una risposta, leggere un documento. */
+export const BASE_RIGHT: Record<CreatableKind, Right> = {
+  discussione: 'commento', evento: 'commento', attivita: 'commento', documento: 'lettura',
+};
+
+const activeIn = (dir: Directory, personId: string, scopeId: string) =>
+  membershipsOf(dir, personId).find((m) => m.scope.id === scopeId && m.status === 'attiva');
+
+export type CreateCheck = { ok: true } | { ok: false; reason: 'non_membro' | 'ruolo'; minRole?: Role };
+
+/** Si crea solo in uno spazio di cui si fa parte (anche tramite regola), con il ruolo minimo per quel tipo. */
+export function canCreateIn(dir: Directory, personId: string, scopeId: string, kind: CreatableKind): CreateCheck {
+  const m = activeIn(dir, personId, scopeId);
+  if (!m) return { ok: false, reason: 'non_membro' };
+  if (ROLES.indexOf(m.role) < ROLES.indexOf(CREATE_MIN_ROLE[kind])) return { ok: false, reason: 'ruolo', minRole: CREATE_MIN_ROLE[kind] };
+  return { ok: true };
+}
+
+/** Spazi attivi della persona, dal pubblico più piccolo al più grande: il default è sempre il più ristretto. */
+export function myActiveScopes(dir: Directory, personId: string): { type: 'org' | 'group'; id: string }[] {
+  const size = (s: { type: 'org' | 'group'; id: string }) =>
+    s.type === 'org' ? dir.orgs.find((o) => o.id === s.id)?.members ?? 0 : dir.groups.find((g) => g.id === s.id)?.members ?? 0;
+  return membershipsOf(dir, personId).filter((m) => m.status === 'attiva').map((m) => m.scope)
+    .sort((a, b) => size(a) - size(b) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Dove nasce un nuovo contenuto se la persona non sceglie:
+ *  1. lo spazio da cui parte, se ne fa parte (anche se per quel tipo non ha il ruolo: l'interfaccia lo spiega);
+ *  2. altrimenti lo spazio più piccolo in cui può crearlo.
+ * Mai «tutta la rete»: un'organizzazione con discendenti non li include per default.
+ */
+export function defaultCreateScope(dir: Directory, personId: string, kind: CreatableKind, fromScopeId?: string): string | undefined {
+  if (fromScopeId && activeIn(dir, personId, fromScopeId)) return fromScopeId;
+  const mine = myActiveScopes(dir, personId);
+  return mine.find((s) => canCreateIn(dir, personId, s.id, kind).ok)?.id ?? mine[0]?.id;
+}
+
+export type CreateAudience = 'spazio' | 'discendenti' | 'privato';
+
+/**
+ * Concessioni iniziali di un nuovo contenuto. 'privato' = solo chi lo crea (e chi è assegnato).
+ * 'discendenti' vale solo per le organizzazioni ed è sempre una scelta esplicita.
+ */
+export function grantsForNew(
+  dir: Directory, scope: { type: 'org' | 'group'; id: string }, kind: CreatableKind, aud: CreateAudience, people: string[] = [],
+): Grant[] {
+  const out: Grant[] = [];
+  const right = BASE_RIGHT[kind];
+  if (aud !== 'privato') {
+    out.push(scope.type === 'org'
+      ? { subject: { type: 'org', id: scope.id, includeDescendants: aud === 'discendenti' && descendantsOf(dir, scope.id).length > 0 }, right }
+      : { subject: { type: 'group', id: scope.id }, right });
+  }
+  for (const p of people) out.push({ subject: { type: 'person', id: p }, right: kind === 'attivita' ? 'modifica' : right });
+  return out;
+}

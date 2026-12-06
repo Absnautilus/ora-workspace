@@ -107,7 +107,7 @@ export function ObjectDetail({ id, from }: { id: string; from: Section }) {
         </div>
       </dl>
 
-      {!pendingApproval && <p className="lead">{descriptionOf(id)}</p>}
+      {!pendingApproval && descriptionOf(id) && <p className="lead">{descriptionOf(id)}</p>}
 
       {ev && (
         <fieldset className="segmented">

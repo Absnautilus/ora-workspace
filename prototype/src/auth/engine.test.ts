@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audience, can, canInvite, canSeeProfile, openInvites, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
+import { audience, can, canCreateIn, defaultCreateScope, grantsForNew, canInvite, canSeeProfile, openInvites, checkConflicts, effectiveRight, groupDepth, joinOption, findHelpers, membershipsOf, profileFieldVisible, visibleTo } from './engine';
 import { directory as dir, inbox, links, objectMap, profiles } from '../data/fixtures';
 import { parseLink } from '../data/selectors';
 import type { SharedObject } from './types';
@@ -251,5 +251,36 @@ describe('inviti', () => {
     d.memberships.push({ personId: 'p-giulia', scope: { type: 'group', id: 'g-grafica-naz' }, role: 'collaboratore', status: 'attiva' });
     expect(membershipsOf(d, 'p-giulia').some((m) => m.scope.id === 'g-grafica' && m.derived)).toBe(true);
     expect(openInvites(d, 'p-giulia')).toHaveLength(0);
+  });
+});
+
+describe('creazione di contenuti (B-17)', () => {
+  it('si crea solo negli spazi di cui si fa parte, con il ruolo minimo per il tipo', () => {
+    expect(canCreateIn(dir, 'p-giulia', 'circ-navigli', 'discussione').ok).toBe(true);
+    expect(canCreateIn(dir, 'p-giulia', 'circ-navigli', 'evento')).toEqual({ ok: false, reason: 'ruolo', minRole: 'collaboratore' });
+    expect(canCreateIn(dir, 'p-giulia', 'g-grafica', 'discussione')).toEqual({ ok: false, reason: 'non_membro' }); // solo invitata
+    expect(canCreateIn(dir, 'p-marco', 'g-ambiente', 'evento').ok).toBe(true);
+    expect(canCreateIn(dir, 'p-sara', 'g-ambiente', 'discussione').ok).toBe(false); // membership sospesa
+    expect(canCreateIn(dir, 'p-sara', 'naz', 'discussione').ok).toBe(false); // nessuna creazione dall'alto
+  });
+  it('il default è lo spazio da cui si parte, altrimenti il pubblico più piccolo; mai la rete', () => {
+    expect(defaultCreateScope(dir, 'p-marco', 'discussione', 'g-ambiente')).toBe('g-ambiente');
+    expect(defaultCreateScope(dir, 'p-marco', 'discussione', 'naz')).not.toBe('naz'); // non ne fa parte
+    expect(defaultCreateScope(dir, 'p-sara', 'evento')).not.toBe('prov-mi'); // ha spazi più piccoli in cui può
+    expect(defaultCreateScope(dir, 'p-giulia', 'evento')).toBe('circ-navigli'); // l'unico: l'interfaccia spiega il limite
+  });
+  it('le concessioni iniziali non includono i discendenti se non richiesto', () => {
+    const scope = { type: 'org' as const, id: 'prov-mi' };
+    const g = grantsForNew(dir, scope, 'evento', 'spazio');
+    expect(g).toEqual([{ subject: { type: 'org', id: 'prov-mi', includeDescendants: false }, right: 'commento' }]);
+    expect(grantsForNew(dir, scope, 'documento', 'discendenti')[0].subject).toEqual({ type: 'org', id: 'prov-mi', includeDescendants: true });
+    expect(grantsForNew(dir, scope, 'documento', 'privato')).toEqual([]);
+    const o: SharedObject = { id: 'n', kind: 'evento', title: 'n', ownerId: 'p-sara', grants: g, homeScope: scope };
+    expect(can(dir, 'p-luca', o, 'lettura')).toBe(false); // il circolo sotto non lo vede
+    expect(can(dir, 'p-anna', o, 'lettura')).toBe(false); // né la regione sopra
+  });
+  it('chi riceve un’attività può modificarla anche in una bozza privata', () => {
+    const g = grantsForNew(dir, { type: 'group', id: 'g-ambiente' }, 'attivita', 'privato', ['p-davide']);
+    expect(g).toEqual([{ subject: { type: 'person', id: 'p-davide' }, right: 'modifica' }]);
   });
 });

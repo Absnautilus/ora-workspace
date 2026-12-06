@@ -197,11 +197,16 @@ function SpacePage({ id, tab }: { id: string; tab?: string }) {
         title={spaceName(id)}
         back={{ href: href({ section: 'spazi' }), label: 'Spazi' }}
         subtitle={g ? (g.parentGroupId ? `Sottogruppo di ${spaceName(g.parentGroupId)}` : `${SPACE_LABEL[spaceKind(id)]} di ${spaceName(g.hostOrgId)}`) : undefined}
-        actions={
+        actions={<>
+          {membership && membership.status === 'attiva' && (
+            <button className="btn btn-secondary" onClick={() => app.openCreate({ scopeId: id })}>
+              <Icon name="plus" size={18} /> Crea qui
+            </button>
+          )}
           <button className="btn btn-secondary" aria-pressed={isFav} onClick={() => { app.toggleFavorite(id); app.notify(isFav ? 'Rimosso dai preferiti.' : 'Aggiunto ai preferiti.'); }}>
             <Icon name="star" filled={isFav} /> {isFav ? 'Nei preferiti' : 'Preferito'}
           </button>
-        }
+        </>}
       />
       <div className="space-hero">
         <SpaceMark id={id} size="lg" />

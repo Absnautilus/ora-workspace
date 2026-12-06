@@ -14,7 +14,8 @@ Schema, motore di autorizzazione e RPC per ORA! Workspace. Applicano lato databa
 | `migrations/…_link_kind.sql`, `…_links_profiles.sql` | Collegamenti esterni come contenuti (`kind = 'collegamento'`, solo `http(s)`, niente duplicati nello stesso spazio). Tabella `profiles` leggibile solo dal titolare; `profile_of()` restituisce agli altri solo i campi consentiti. Anche i nomi in `people` sono visibili solo a chi condivide uno spazio o lo coordina. |
 | `migrations/…_find_helpers.sql` | `find_helpers(competenze, disponibilità, spazio)`: ricerca per competenza solo tra le persone degli spazi che chi chiama coordina, nel rispetto della visibilità dei campi; nessun risultato senza competenze; massimo 50 righe. Da aggiungere prima della produzione: audit e limite di frequenza. |
 | `migrations/…_invite_status.sql`, `…_invites.sql` | Inviti ai gruppi: stato `invitato` (non concede nulla), `can_invite()` con i motivi di rifiuto, RPC `invite_to_group`, `withdraw_invite`, `respond_invite`, `my_invites`. Un invito non blocca le regole automatiche. |
-| `checks/` | 81 controlli eseguibili su un Postgres locale (motore, RLS, RPC, collegamenti, profili, ricerca per competenza, inviti). |
+| `migrations/…_create_object.sql` | Creazione di contenuti: `authz.min_role_to_create()` e `authz.can_create()` (si crea solo negli spazi di cui si fa parte, con il ruolo minimo per il tipo); la policy `objects_insert` usa la stessa regola; RPC `create_object(tipo, titolo, spazio, pubblico, assegnatario)` in SECURITY INVOKER, con pubblico `spazio` / `discendenti` / `privato` e nessun default «tutta la rete». Date, luogo e scadenza non hanno ancora tabelle: vanno aggiunte con il calendario federato. |
+| `checks/` | 92 controlli eseguibili su un Postgres locale (motore, RLS, RPC, collegamenti, profili, ricerca per competenza, inviti, creazione). |
 
 ## Regole garantite dal database
 
