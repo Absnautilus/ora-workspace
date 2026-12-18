@@ -1,0 +1,10 @@
+{
+  "name": "ORA! Workspace",
+  "short_name": "ORA!",
+  "lang": "it",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F4F0",
+  "theme_color": "#242620",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

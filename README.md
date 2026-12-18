@@ -24,3 +24,7 @@ Repository iniziale: specifiche progettuali, non ancora applicazione funzionante
 
 ## Revisione indipendente
 Leggere [CLAUDE.md](CLAUDE.md) prima di intervenire. Claude deve elaborare una propria proposta UX/UI, ridurre frizione e fatica e motivare le modifiche, preservando i requisiti funzionali e di accessibilità. Nessun deploy senza approvazione.
+
+## Proposta di revisione (branch `claude/proposta-redesign`)
+
+Audit, proposta, architettura, validazione e roadmap in [`docs/`](docs/README.md). Variante navigabile in [`app/`](app/README.md). Schema database proposto (non applicato) e test delle policy in [`supabase/proposal/`](supabase/proposal). Il prototipo originale in `prototype/` è invariato.

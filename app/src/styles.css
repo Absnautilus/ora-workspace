@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/600.css";
+@import "@fontsource/atkinson-hyperlegible-next/700.css";
+@import "@fontsource/atkinson-hyperlegible-next/800.css";
+
+/*
+  Design token "Rete civica — revisione".
+  Contrasti verificati (WCAG 2.x):
+  ink #242620 su paper 13.8:1 · ink-2 #5B5E56 su paper 5.98:1, su bianco 6.6:1
+  ink su signal #FFDB59 11.3:1 · signal-ink #7A6000 su bianco ≥ 5.9:1
+  field #7A7D74 su bianco 4.19:1 (bordi campi, soglia 3:1)
+  danger #A3261B 7.4:1 · ok #2F6B3A 6.4:1 su bianco
+  Il giallo non è mai usato come colore del testo su fondo chiaro.
+*/
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ink: #242620;
+  --color-ink-2: #5b5e56;
+  --color-paper: #f3f4f0;
+  --color-surface: #ffffff;
+  --color-line: #d5d7cf;
+  --color-field: #7a7d74;
+  --color-signal: #ffdb59;
+  --color-signal-soft: #fff3c4;
+  --color-signal-ink: #7a6000;
+  --color-danger: #a3261b;
+  --color-danger-soft: #fbe9e7;
+  --color-ok: #2f6b3a;
+  --color-ok-soft: #e6f1e7;
+  --color-night: #1b1d18;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
+  /* Focus: anello carbone + alone giallo; visibile su tutti gli sfondi. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-signal);
+    border-radius: 4px;
+  }
+  .on-dark :focus-visible { outline-color: var(--color-signal); box-shadow: none; }
+  /* Ancoraggi e header sticky non devono coprire l'elemento a fuoco (WCAG 2.4.11). */
+  html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
+  dialog::backdrop { background: rgb(27 29 24 / 0.55); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .skeleton { background: linear-gradient(90deg, #e7e8e2 0%, #f1f2ec 50%, #e7e8e2 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .sheet { animation: rise 160ms ease-out; }
+  @keyframes rise { from { transform: translateY(12px); opacity: 0.6; } }
+  .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
