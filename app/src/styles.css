@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/600.css";
+@import "@fontsource/atkinson-hyperlegible-next/700.css";
+@import "@fontsource/atkinson-hyperlegible-next/800.css";
+
+/*
+  Design token "Rete civica — revisione".
+  Contrasti verificati (WCAG 2.x):
+  ink #242620 su paper 13.8:1 · ink-2 #5B5E56 su paper 5.98:1, su bianco 6.6:1
+  ink su signal #FFDB59 11.3:1 · signal-ink #7A6000 su bianco ≥ 5.9:1
+  field #7A7D74 su bianco 4.19:1 (bordi campi, soglia 3:1)
+  danger #A3261B 7.4:1 · ok #2F6B3A 6.4:1 su bianco
+  Il giallo non è mai usato come colore del testo su fondo chiaro.
+*/
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ink: #242620;
+  --color-ink-2: #5b5e56;
+  --color-paper: #f3f4f0;
+  --color-surface: #ffffff;
+  --color-line: #d5d7cf;
+  --color-field: #7a7d74;
+  --color-signal: #ffdb59;
+  --color-signal-soft: #fff3c4;
+  --color-signal-ink: #7a6000;
+  --color-danger: #a3261b;
+  --color-danger-soft: #fbe9e7;
+  --color-ok: #2f6b3a;
+  --color-ok-soft: #e6f1e7;
+  --color-night: #1b1d18;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+
+  /* Movimento: brevi, in uscita decisa. Nessuna animazione decorativa in loop. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --animate-page-in: page-in 240ms var(--ease-out) both;
+  --animate-toast-in: toast-in 260ms var(--ease-pop) both;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
+  /* Focus: anello carbone + alone giallo; visibile su tutti gli sfondi. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-signal);
+    border-radius: 4px;
+  }
+  .on-dark :focus-visible { outline-color: var(--color-signal); box-shadow: none; }
+  /* Ancoraggi e header sticky non devono coprire l'elemento a fuoco (WCAG 2.4.11). */
+  html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
+  dialog::backdrop { background: rgb(27 29 24 / 0.55); }
+  /* Manina su tutto ciò che si può cliccare (Tailwind 4 la toglie ai pulsanti). */
+  button:not(:disabled), [role='button'], [role='option'], [role='tab'], summary, select:not(:disabled),
+  label:has(> input:not(:disabled)), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Transizioni di base su tutto ciò che è interattivo: hover e focus non scattano. */
+  a, button, summary, select, input, textarea, [role='option'], [role='tab'] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale, rotate;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .skeleton { background: linear-gradient(90deg, #e7e8e2 0%, #f1f2ec 50%, #e7e8e2 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  /* Finestre: su telefono salgono dal basso, su schermo grande si avvicinano. */
+  .sheet[open] { animation: sheet-up 280ms var(--ease-out); }
+  .sheet[open]::backdrop { animation: fade-in 220ms ease-out; }
+  @media (min-width: 40rem) { .sheet[open] { animation: sheet-zoom 220ms var(--ease-out); } }
+  @keyframes sheet-up { from { translate: 0 100%; } }
+  @keyframes sheet-zoom { from { opacity: 0; scale: 0.96; translate: 0 8px; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes page-in { from { opacity: 0; translate: 0 6px; } }
+  @keyframes toast-in { from { opacity: 0; translate: 0 14px; scale: 0.97; } }
+  .press:active:not(:disabled) { scale: 0.97; }
+  .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/*
+  Variante "vetro" (proposta, attivabile dai controlli della demo).
+  Il vetro è usato solo dove qualcosa scorre sotto: barra superiore, barra
+  di navigazione su telefono, finestre e conferme. Il contenuto resta su
+  fondo pieno, perché leggibilità e contrasto non devono dipendere da ciò
+  che passa dietro.
+  Opacità minima 84%: con il caso peggiore (nero pieno sotto) il testo
+  secondario #5B5E56 resta sopra 4.5:1. Senza backdrop-filter, con
+  "riduci trasparenza" o in alto contrasto si torna al fondo pieno.
+*/
+.glass-bar { background: var(--color-paper); }
+.glass-nav { background: var(--color-surface); }
+.glass-toast { background: var(--color-ink); }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  [data-surface='vetro'] {
+    body {
+      background:
+        radial-gradient(60rem 40rem at 105% -10%, rgb(255 219 89 / 0.28), transparent 60%),
+        radial-gradient(50rem 36rem at -15% 110%, rgb(122 96 0 / 0.09), transparent 60%),
+        var(--color-paper);
+      background-attachment: fixed;
+    }
+    .glass-bar {
+      background: rgb(243 244 240 / 0.84);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(18px) saturate(170%);
+      border-color: rgb(255 255 255 / 0.7);
+      box-shadow: inset 0 -1px 0 rgb(36 38 32 / 0.08);
+    }
+    .glass-nav {
+      background: rgb(255 255 255 / 0.86);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      /* Su telefono la barra si stacca dai bordi e diventa un "dock". */
+      inset-inline: 0.75rem;
+      bottom: calc(0.5rem + env(safe-area-inset-bottom));
+      padding-bottom: 0;
+      border: 1px solid rgb(255 255 255 / 0.8);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px -12px rgb(27 29 24 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    }
+    .glass-toast {
+      background: rgb(27 29 24 / 0.84);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
+      box-shadow: 0 16px 36px -14px rgb(27 29 24 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    }
+    dialog.sheet {
+      background: rgb(255 255 255 / 0.9);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgb(255 255 255 / 0.85);
+      box-shadow: 0 30px 60px -20px rgb(27 29 24 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    }
+    dialog.sheet::backdrop {
+      background: rgb(27 29 24 / 0.38);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-surface='vetro'] {
+    .glass-bar { background: var(--color-paper); backdrop-filter: none; }
+    .glass-nav, dialog.sheet { background: var(--color-surface); backdrop-filter: none; }
+    .glass-toast { background: var(--color-ink); backdrop-filter: none; }
+    dialog.sheet::backdrop { background: rgb(27 29 24 / 0.55); backdrop-filter: none; }
+  }
+}
+
+/*
+  Alto contrasto (Windows, forced-colors): sfondi e ombre spariscono, quindi
+  gli stati che dipendono dal giallo o dall'alone del focus vanno resi con
+  contorni di sistema.
+*/
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  [aria-current='page'], [aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  label:has(> input:checked), label:has(input:checked) { outline: 2px solid Highlight; }
+  [role='option'][aria-selected='true'] { outline: 2px solid Highlight; }
+  .skeleton { background: GrayText; animation: none; }
+  dialog { border: 2px solid CanvasText; }
+}
