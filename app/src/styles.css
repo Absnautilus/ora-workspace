@@ -71,6 +71,11 @@
   /* Ancoraggi e header sticky non devono coprire l'elemento a fuoco (WCAG 2.4.11). */
   html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
   dialog::backdrop { background: rgb(27 29 24 / 0.55); }
+  /* Manina su tutto ciò che si può cliccare (Tailwind 4 la toglie ai pulsanti). */
+  button:not(:disabled), [role='button'], [role='option'], [role='tab'], summary, select:not(:disabled),
+  label:has(> input:not(:disabled)), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled) {
+    cursor: pointer;
+  }
   /* Transizioni di base su tutto ciò che è interattivo: hover e focus non scattano. */
   a, button, summary, select, input, textarea, [role='option'], [role='tab'] {
     transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale, rotate;
