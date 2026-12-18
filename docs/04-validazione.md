@@ -9,7 +9,7 @@ cd app && npm install && npm run build && npm run preview
 ```
 
 ```bash
-cd app && npm run test:e2e
+cd app && npm run lint && npm test && npm run test:e2e
 ```
 
 ```bash
@@ -38,13 +38,19 @@ cd supabase/proposal && psql -v ON_ERROR_STOP=1 -f test_rls.sql
 | Tastiera | focus visibile, scorciatoie | ✓ |
 | Errori JavaScript | in tutti i percorsi | nessuno |
 
+### Test unitari e analisi statica
+
+- Vitest: **17/17** sul motore dei permessi e sulla logica di «Oggi» (default deny, discendenti, livello massimo, nessun accesso dall'alto, revoca, presa in carico unica).
+- ESLint con `jsx-a11y` strict e `react-hooks`: nessun errore. Due segnalazioni erano falsi positivi (etichette con testo annidato; opzioni della combobox gestite dal campo con `aria-activedescendant`), documentati nel codice. Due erano reali (stato sincronizzato con effetti nel modulo di creazione) e sono state sostituite con stato derivato.
+- Alto contrasto (`forced-colors`) verificato solo in emulazione Chromium.
+
 ### Autorizzazioni nel database — 21/21 superate
 
 Vedi [03-architettura-sicurezza.md](03-architettura-sicurezza.md#verifica).
 
 ### Prestazioni (indicative)
 
-Primo caricamento a freddo, viewport 390 px, rete simulata 1,6 Mbit/s e 150 ms di latenza, CPU rallentata 4×: **First Contentful Paint 1,3 s, Largest Contentful Paint 1,7 s**, 187 KB trasferiti (JS 126 KB gzip). Misura su una sola esecuzione, non un benchmark.
+Primo caricamento a freddo, viewport 390 px, rete simulata 1,6 Mbit/s e 150 ms di latenza, CPU rallentata 4×: **First Contentful Paint 1,3 s, Largest Contentful Paint 1,7 s**, 187 KB trasferiti (JS 126 KB gzip in quella misura; dopo la suddivisione per pagina il pacchetto iniziale è 115 KB, non rimisurato). Misura su una sola esecuzione, non un benchmark.
 
 ### Difetti trovati e corretti durante la validazione
 
@@ -90,7 +96,7 @@ Gli indicatori d'uso raccolti nel prodotto devono essere **aggregati e anonimi**
 | Lettori di schermo | VoiceOver su iOS e macOS, TalkBack su Android, NVDA + Firefox su Windows | Priorità: combobox dei destinatari, finestre, avvisi di conferma, navigazione per titoli |
 | Solo tastiera | Firefox e Safari, oltre a Chromium | Ordine del focus nelle finestre su mobile |
 | Zoom 400% e spaziatura del testo (1.4.12) | browser reali | |
-| Contrasto in modalità ad alto contrasto di Windows | `forced-colors` | Non ancora gestita in modo esplicito |
+| Modalità ad alto contrasto di Windows | Windows reale, Edge | Gestita in CSS e verificata solo in emulazione |
 | Comandi vocali | Voice Control, Voice Access | Coerenza tra etichette visibili e nomi |
 | Dispositivi reali | telefono economico Android, iPhone piccolo | Prestazioni e uso a una mano |
 | Accessibilità cognitiva | test con utenti, lettura dei testi | Chiarezza di «vede / commenta / modifica / gestisce» |

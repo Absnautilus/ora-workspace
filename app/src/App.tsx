@@ -1,18 +1,19 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { DemoProvider, useDemo } from './state/demo'
 import { ToastProvider } from './ui/Toast'
 import { Shell } from './layout/Shell'
-import { PersonaPicker } from './features/onboarding/PersonaPicker'
-import { Welcome } from './features/onboarding/Welcome'
+const PersonaPicker = lazy(() => import('./features/onboarding/PersonaPicker').then((m) => ({ default: m.PersonaPicker })))
+const Welcome = lazy(() => import('./features/onboarding/Welcome').then((m) => ({ default: m.Welcome })))
 import { TodayPage } from './features/today/TodayPage'
-import { ItemPage } from './features/item/ItemPage'
-import { MessagesPage } from './features/messages/MessagesPage'
-import { AgendaPage } from './features/agenda/AgendaPage'
-import { SpacesPage } from './features/spaces/SpacesPage'
-import { SpacePage } from './features/spaces/SpacePage'
-import { SearchPage } from './features/search/SearchPage'
-import { SettingsPage } from './features/settings/SettingsPage'
+const ItemPage = lazy(() => import('./features/item/ItemPage').then((m) => ({ default: m.ItemPage })))
+const MessagesPage = lazy(() => import('./features/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })))
+const AgendaPage = lazy(() => import('./features/agenda/AgendaPage').then((m) => ({ default: m.AgendaPage })))
+const SpacesPage = lazy(() => import('./features/spaces/SpacesPage').then((m) => ({ default: m.SpacesPage })))
+const SpacePage = lazy(() => import('./features/spaces/SpacePage').then((m) => ({ default: m.SpacePage })))
+const SearchPage = lazy(() => import('./features/search/SearchPage').then((m) => ({ default: m.SearchPage })))
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 import { NotFound } from './features/NotFound'
 import { useWorkspace } from './data/queries'
 
@@ -21,9 +22,10 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTim
 function Root() {
   const { personaId } = useDemo()
   const ws = useWorkspace()
-  if (!personaId) return <PersonaPicker />
+  // Oggi resta nel pacchetto iniziale: è la prima schermata per tutti.
+  if (!personaId) return <Suspense fallback={null}><PersonaPicker /></Suspense>
   // Primo accesso: percorso di benvenuto prima del workspace.
-  if (ws.data && !ws.data.onboarded[ws.data.me]) return <Welcome />
+  if (ws.data && !ws.data.onboarded[ws.data.me]) return <Suspense fallback={null}><Welcome /></Suspense>
   return (
     <Routes>
       <Route element={<Shell />}>

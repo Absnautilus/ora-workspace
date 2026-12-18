@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { membersOf, mySpaces, roleIn } from '../../data/auth'
 import { reachPreview, type Draft } from '../../data/api'
@@ -37,24 +37,22 @@ export function CreateDialog({ open, onClose, initialKind, initialSpaceId }: { o
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [home, setHome] = useState<ID>(initialSpaceId ?? spaces[0]?.id ?? '')
-  const [grants, setGrants] = useState<Grant[]>([])
-  const [touchedGrants, setTouchedGrants] = useState(false)
+  // null = l'utente non ha toccato i destinatari: seguono lo spazio di pubblicazione.
+  const [customGrants, setCustomGrants] = useState<Grant[] | null>(null)
   const [date, setDate] = useState('2027-01-15')
   const [from, setFrom] = useState('18:30')
   const [to, setTo] = useState('20:00')
   const [place, setPlace] = useState('')
   const [assignee, setAssignee] = useState<ID>(ws.me)
-  const [approver, setApprover] = useState<ID>('')
+  const [chosenApprover, setApprover] = useState<ID>('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  // Finché l'utente non tocca i destinatari, seguono lo spazio di pubblicazione.
-  useEffect(() => {
-    if (kind && !touchedGrants) setGrants(home ? [{ target: { type: 'space', id: home }, access: DEFAULT_ACCESS[kind] }] : [])
-  }, [home, kind, touchedGrants])
+  const grants: Grant[] = customGrants ?? (kind && home ? [{ target: { type: 'space', id: home }, access: DEFAULT_ACCESS[kind] }] : [])
 
   const homeMembers = membersOf(ws, home)
   const coordinators = homeMembers.filter((m) => m.role === 'coordinatore' && m.personId !== ws.me)
-  useEffect(() => setApprover(coordinators[0]?.personId ?? ''), [home]) // eslint-disable-line react-hooks/exhaustive-deps
+  // L'approvatore scelto vale finché è coordinatore dello spazio scelto; altrimenti il primo.
+  const approver = coordinators.some((m) => m.personId === chosenApprover) ? chosenApprover : (coordinators[0]?.personId ?? '')
 
   const reach = reachPreview(grants)
 
@@ -257,10 +255,7 @@ export function CreateDialog({ open, onClose, initialKind, initialSpaceId }: { o
           <p className="mb-2 text-sm text-ink-2">Puoi combinare territori, gruppi e persone. Nessun altro potrà vederlo.</p>
           <RecipientPicker
             value={grants}
-            onChange={(g) => {
-              setTouchedGrants(true)
-              setGrants(g)
-            }}
+            onChange={setCustomGrants}
             defaultAccess={DEFAULT_ACCESS[kind] === 'modifica' ? 'commenta' : DEFAULT_ACCESS[kind]}
           />
           {err('grants')}

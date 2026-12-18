@@ -77,3 +77,17 @@
   @keyframes rise { from { transform: translateY(12px); opacity: 0.6; } }
   .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/*
+  Alto contrasto (Windows, forced-colors): sfondi e ombre spariscono, quindi
+  gli stati che dipendono dal giallo o dall'alone del focus vanno resi con
+  contorni di sistema.
+*/
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  [aria-current='page'], [aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  label:has(> input:checked), label:has(input:checked) { outline: 2px solid Highlight; }
+  [role='option'][aria-selected='true'] { outline: 2px solid Highlight; }
+  .skeleton { background: GrayText; animation: none; }
+  dialog { border: 2px solid CanvasText; }
+}

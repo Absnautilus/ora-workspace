@@ -156,17 +156,21 @@ export function RecipientPicker({ value, onChange, defaultAccess }: { value: Gra
           className="mt-1 min-h-11 w-full rounded-[10px] border border-field bg-surface px-3"
         />
         {open && results.length > 0 && (
-          <ul id={listId} role="listbox" aria-label={term ? 'Risultati' : 'Suggeriti: i tuoi spazi'} className="absolute inset-x-0 z-10 mt-1 max-h-72 overflow-y-auto rounded-[10px] border border-field bg-surface p-1 shadow-lg">
+          <div id={listId} role="listbox" aria-label={term ? 'Risultati' : 'Suggeriti: i tuoi spazi'} className="absolute inset-x-0 z-10 mt-1 max-h-72 overflow-y-auto rounded-[10px] border border-field bg-surface p-1 shadow-lg">
             {!term && (
-              <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ink-2">
+              <div role="presentation" className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ink-2">
                 I tuoi spazi
-              </li>
+              </div>
             )}
             {results.map((o, i) => (
-              <li
+              // La tastiera agisce sul campo (aria-activedescendant), come prevede
+              // il pattern combobox ARIA: l'opzione riceve solo il click.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+              <div
                 key={o.key}
                 id={`${id}-opt-${i}`}
                 role="option"
+                tabIndex={-1}
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => add(o)}
@@ -178,9 +182,9 @@ export function RecipientPicker({ value, onChange, defaultAccess }: { value: Gra
                   <span className="block font-semibold">{o.name}</span>
                   <span className="block text-xs text-ink-2">{o.detail}</span>
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
         {open && term && results.length === 0 && (
           <p className="mt-1 text-sm text-ink-2" role="status">

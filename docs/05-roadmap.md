@@ -6,7 +6,7 @@ Ordinata per impatto sulla fatica degli utenti, rischio e sforzo. Ogni passo ha 
 
 | # | Decisione | Perché adesso |
 |---|---|---|
-| D1 | Approvare o correggere l'architettura dell'informazione (Oggi · Messaggi · Agenda · Spazi; spazio e oggetto unici) | Tutto il resto ne dipende |
+| D1 | ✅ **Approvata il 18/12/2026:** architettura dell'informazione Oggi · Messaggi · Agenda · Spazi, con spazio e oggetto unici | Tutto il resto ne dipende |
 | D2 | 🔒 Istanza Supabase dedicata in UE prima di qualsiasi dato reale | Rischio legale e reputazionale più alto del progetto |
 | D3 | Unire o no questo branch in `main` e pubblicare l'anteprima in un ambiente di staging protetto | Serve per i test con utenti |
 
@@ -54,7 +54,8 @@ Ordinata per impatto sulla fatica degli utenti, rischio e sforzo. Ogni passo ha 
 
 ## Backlog tecnico della variante
 
-- Gestire `forced-colors` (alto contrasto di Windows).
-- Lint (ESLint con `jsx-a11y`) e test unitari per `auth.ts` e `selectors.ts`.
-- Spezzare il bundle per pagina (oggi 126 KB gzip in un unico file).
+- ✅ Alto contrasto di Windows (`forced-colors`): pagina corrente, scelte e focus resi con contorni di sistema.
+- ✅ Lint con ESLint, `jsx-a11y` (regole strict) e `react-hooks`; test unitari Vitest per `auth.ts` e `selectors.ts`.
+- ✅ Pagine caricate su richiesta: pacchetto iniziale da 126 a 115 KB gzip (il resto è React, Router e Query).
 - Selettore di data accessibile per gli eventi (oggi input nativi, da verificare con i lettori di schermo).
+- Integrazione continua: `lint`, `typecheck`, `test`, `test:e2e` e `test_rls.sql` a ogni push.

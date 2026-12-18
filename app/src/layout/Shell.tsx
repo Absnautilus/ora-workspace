@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useWorkspace } from '../data/queries'
 import { mySpaces, roleIn } from '../data/auth'
@@ -209,7 +209,9 @@ export function Shell() {
                 <ErrorState error={ws.error} onRetry={() => ws.refetch()} />
               </>
             ) : (
-              <Outlet />
+              <Suspense fallback={<SkeletonList rows={5} label="Caricamento della pagina" />}>
+                <Outlet />
+              </Suspense>
             )}
           </main>
         </div>
