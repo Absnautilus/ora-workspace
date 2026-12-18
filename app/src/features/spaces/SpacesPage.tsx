@@ -99,7 +99,7 @@ function TreeNode({ n, depth }: { n: Space; depth: number }) {
             onClick={() => setOpen(!open)}
             className="grid size-11 shrink-0 place-items-center rounded-[8px] hover:bg-ink/[0.06]"
           >
-            <Icon name="avanti" size={16} className={open ? 'rotate-90' : ''} />
+            <Icon name="avanti" size={16} className={`transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
           </button>
         ) : (
           <span className="size-11 shrink-0" />

@@ -24,3 +24,15 @@ npm run test:e2e
 Richiede Playwright con Chromium installato a livello di sistema. Il rapporto finisce in `test-results/report.json`.
 
 Documentazione della proposta: [`../docs`](../docs).
+
+## Movimento e superfici
+
+- Icone: Lucide (`lucide-react`), mappate su nomi di dominio in `src/ui/Icon.tsx`.
+- Transizioni brevi (160–280 ms) su hover, focus e pressione; entrata morbida
+  al cambio di sezione, finestre che salgono dal basso su telefono, conferme
+  che compaiono dal basso. Con "riduci movimento" tutto si azzera.
+- Variante **vetro** (proposta, attiva di default, confrontabile in Demo →
+  Stile delle superfici): solo barra superiore, dock di navigazione su
+  telefono, finestre e conferme. Opacità minima 84% per tenere il contrasto
+  anche nel caso peggiore; fondo pieno se il browser non supporta
+  `backdrop-filter`, con "riduci trasparenza" e in alto contrasto.

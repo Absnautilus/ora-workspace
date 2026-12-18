@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { demoNet, resetDemo } from '../data/api'
 import type { ID } from '../data/types'
@@ -39,7 +39,13 @@ interface DemoCtx {
   reset: () => void
   shortcuts: boolean
   setShortcuts: (v: boolean) => void
+  surface: Surface
+  setSurface: (v: Surface) => void
 }
+
+/** Proposta visiva da confrontare: superfici piene o in vetro. */
+export type Surface = 'pieno' | 'vetro'
+
 
 const Ctx = createContext<DemoCtx | null>(null)
 
@@ -64,6 +70,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [personaId, setP] = useState<ID | null>(() => read('ora-persona'))
   const [slow, setS] = useState(false)
   const [shortcuts, setSc] = useState(() => read('ora-shortcuts') !== 'off')
+  const [surface, setSf] = useState<Surface>(() => (read('ora-surface') === 'pieno' ? 'pieno' : 'vetro'))
+  useEffect(() => {
+    document.documentElement.dataset.surface = surface
+  }, [surface])
 
   const setPersona = useCallback((id: ID | null) => {
     write('ora-persona', id)
@@ -85,9 +95,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setSc(v)
   }, [])
 
+  const setSurface = useCallback((v: Surface) => {
+    write('ora-surface', v)
+    setSf(v)
+  }, [])
+
   const value = useMemo(
-    () => ({ personaId, setPersona, slow, setSlow, failNext, reset, shortcuts, setShortcuts }),
-    [personaId, setPersona, slow, setSlow, failNext, reset, shortcuts, setShortcuts],
+    () => ({ personaId, setPersona, slow, setSlow, failNext, reset, shortcuts, setShortcuts, surface, setSurface }),
+    [personaId, setPersona, slow, setSlow, failNext, reset, shortcuts, setShortcuts, surface, setSurface],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

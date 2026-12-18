@@ -107,10 +107,10 @@ export function Shell() {
                     to={n.to}
                     end={n.to === '/'}
                     className={({ isActive }) =>
-                      `flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold ${isActive ? 'bg-signal text-ink' : 'text-[#e0e2d9] hover:bg-white/10'}`
+                      `group/nav flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold ${isActive ? 'bg-signal text-ink shadow-[0_6px_16px_-8px_rgb(255_219_89/0.6)]' : 'text-[#e0e2d9] hover:bg-white/10 hover:text-white'}`
                     }
                   >
-                    <Icon name={n.icon} />
+                    <Icon name={n.icon} className="transition-transform duration-200 group-hover/nav:scale-110" />
                     <span className="flex-1">{n.label}</span>
                     {!!counts[n.to] && (
                       <span className="rounded-full bg-white/15 px-2 text-xs font-bold [.bg-signal_&]:bg-ink [.bg-signal_&]:text-signal">
@@ -131,7 +131,7 @@ export function Shell() {
                   <NavLink
                     to={`/spazi/${s.id}`}
                     className={({ isActive }) =>
-                      `flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm ${isActive ? 'bg-white/12 font-bold text-white' : 'text-[#e0e2d9] hover:bg-white/10'}`
+                      `flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm ${isActive ? 'bg-white/12 font-bold text-white' : 'text-[#e0e2d9] hover:translate-x-0.5 hover:bg-white/10 hover:text-white'}`
                     }
                   >
                     <SpaceMark kind={s.kind} onDark />
@@ -156,14 +156,14 @@ export function Shell() {
 
         <div className="flex min-w-0 flex-col">
           {/* Barra superiore: ricerca sempre a portata, un solo pulsante "Nuovo" */}
-          <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
+          <header className="glass-bar sticky top-0 z-30 border-b border-line">
             <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 lg:h-16 lg:px-8">
               <Link to="/" className="flex min-h-11 items-center rounded lg:hidden" aria-label="ORA! Workspace, vai a Oggi">
                 <span className="rounded-md bg-ink px-2 py-0.5 text-lg font-extrabold tracking-tight text-signal">ORA!</span>
               </Link>
               <Link
                 to="/cerca"
-                className="ml-auto flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-ink-2 hover:bg-ink/[0.06] lg:ml-0 lg:w-[22rem] lg:border lg:border-field lg:bg-surface"
+                className="ml-auto flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-ink-2 hover:bg-ink/[0.06] lg:ml-0 lg:w-[22rem] lg:border lg:border-field lg:bg-surface/80 lg:hover:border-ink lg:hover:bg-surface lg:hover:text-ink"
               >
                 <Icon name="cerca" />
                 <span className="sr-only lg:not-sr-only">Cerca in ciò che puoi vedere</span>
@@ -175,7 +175,7 @@ export function Shell() {
               </Link>
               <button
                 onClick={() => setDemo(true)}
-                className="flex min-h-11 items-center gap-2 rounded-[10px] border border-dashed border-field px-3 text-sm lg:ml-auto"
+                className="press flex min-h-11 items-center gap-2 rounded-[10px] border border-dashed border-field px-3 text-sm hover:border-ink hover:bg-ink/[0.04] lg:ml-auto"
               >
                 <span aria-hidden="true" className="font-bold">
                   Demo
@@ -185,11 +185,11 @@ export function Shell() {
               </button>
               <button
                 onClick={() => openCreate()}
-                className="hidden min-h-11 items-center gap-2 rounded-[10px] bg-signal px-4 font-semibold text-ink hover:bg-[#f5cf45] lg:inline-flex"
+                className="press hidden min-h-11 items-center gap-2 rounded-[10px] border border-ink/10 bg-signal px-4 font-semibold text-ink hover:-translate-y-px hover:bg-[#f5cf45] hover:shadow-[0_8px_18px_-8px_rgb(122_96_0/0.55)] lg:inline-flex [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-90"
               >
                 <Icon name="piu" /> Nuovo
               </button>
-              <Link to="/impostazioni" className="grid size-11 place-items-center rounded-[10px] hover:bg-ink/[0.06] lg:hidden" aria-label={`${me?.initials ?? ''} — profilo e notifiche`}>
+              <Link to="/impostazioni" className="press grid size-11 place-items-center rounded-[10px] hover:bg-ink/[0.06] lg:hidden" aria-label={`${me?.initials ?? ''} — profilo e notifiche`}>
                 <span className="grid size-8 place-items-center rounded-full bg-ink text-xs font-bold text-signal" aria-hidden="true">
                   {me?.initials}
                 </span>
@@ -210,7 +210,10 @@ export function Shell() {
               </>
             ) : (
               <Suspense fallback={<SkeletonList rows={5} label="Caricamento della pagina" />}>
-                <Outlet />
+                {/* Entrata morbida a ogni cambio di sezione (non tra le schede della stessa pagina). */}
+                <div key={section(loc.pathname)} className="animate-page-in">
+                  <Outlet />
+                </div>
               </Suspense>
             )}
           </main>
@@ -218,13 +221,13 @@ export function Shell() {
       </div>
 
       {/* Mobile: 4 destinazioni + "Nuovo" al centro, raggiungibili col pollice */}
-      <nav aria-label="Principale" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Principale" className="glass-nav fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {NAV.slice(0, 2).map((n) => (
             <BottomItem key={n.to} to={n.to} label={n.label} icon={n.icon} count={counts[n.to]} />
           ))}
           <li className="grid place-items-center">
-            <button onClick={() => openCreate()} className="grid size-14 place-items-center rounded-full bg-signal text-ink shadow-md ring-4 ring-surface -translate-y-3" aria-label="Nuovo contenuto">
+            <button onClick={() => openCreate()} className="press grid size-14 -translate-y-3 place-items-center rounded-full bg-signal text-ink shadow-[0_10px_22px_-8px_rgb(122_96_0/0.6)] ring-4 ring-paper" aria-label="Nuovo contenuto">
               <Icon name="piu" size={26} />
             </button>
           </li>
@@ -248,6 +251,10 @@ export function Shell() {
   )
 }
 
+function section(path: string) {
+  return path.split('/').slice(0, 3).join('/')
+}
+
 function defaultSpace(data: NonNullable<ReturnType<typeof useWorkspace>['data']>, path: string): ID | undefined {
   const m = path.match(/^\/spazi\/([^/]+)/)
   if (m && roleIn(data, data.me, m[1])) return m[1]
@@ -261,12 +268,14 @@ function BottomItem({ to, label, icon, count }: { to: string; label: string; ico
         to={to}
         end={to === '/'}
         className={({ isActive }) =>
-          `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-ink' : 'text-ink-2'}`
+          `group/b press relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-ink' : 'text-ink-2 hover:text-ink'}`
         }
       >
         {({ isActive }) => (
           <>
-            <span className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? 'bg-signal' : ''}`}>
+            <span
+              className={`grid h-7 place-items-center rounded-full transition-[width,background-color] duration-300 ease-[var(--ease-pop)] ${isActive ? 'w-14 bg-signal' : 'w-9 group-hover/b:bg-ink/[0.06]'}`}
+            >
               <Icon name={icon} />
             </span>
             {label}

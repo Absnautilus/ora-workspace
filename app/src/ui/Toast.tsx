@@ -32,13 +32,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[10px] px-4 py-2.5 text-sm shadow-lg ${t.tone === 'ok' ? 'bg-ink text-white' : 'bg-danger text-white'}`}
+            className={`pointer-events-auto flex w-full max-w-md items-center gap-3 animate-toast-in rounded-[12px] px-4 py-2.5 text-sm shadow-lg ${t.tone === 'ok' ? 'glass-toast text-white' : 'bg-danger text-white'}`}
           >
             <Icon name={t.tone === 'ok' ? 'spunta' : 'allerta'} className={t.tone === 'ok' ? 'text-signal' : ''} />
             <span className="flex-1">{t.text}</span>
             {t.action && (
               <button
-                className="on-dark min-h-11 rounded px-2 font-bold text-signal underline underline-offset-2"
+                className="on-dark press min-h-11 rounded px-2 font-bold hover:bg-white/10 text-signal underline underline-offset-2"
                 onClick={() => {
                   t.action!.run()
                   dismiss(t.id)
@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {t.action.label}
               </button>
             )}
-            <button className="on-dark inline-grid size-11 place-items-center rounded" aria-label="Chiudi notifica" onClick={() => dismiss(t.id)}>
+            <button className="on-dark press inline-grid size-11 place-items-center rounded hover:bg-white/10" aria-label="Chiudi notifica" onClick={() => dismiss(t.id)}>
               <Icon name="chiudi" size={16} />
             </button>
           </div>

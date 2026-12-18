@@ -52,7 +52,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      className={`sheet m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-[16px] bg-surface p-0 text-ink shadow-2xl sm:m-auto sm:rounded-[16px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
+      className={`sheet m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-[20px] bg-surface p-0 text-ink shadow-2xl sm:m-auto sm:rounded-[18px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
     >
       {open && (
         <div className="flex max-h-[92dvh] flex-col">

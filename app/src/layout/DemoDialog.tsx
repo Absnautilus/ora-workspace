@@ -36,6 +36,26 @@ export function DemoDialog({ open, onClose }: { open: boolean; onClose: () => vo
           ))}
         </div>
       </fieldset>
+      <fieldset className="mt-5">
+        <legend className="mb-1 font-bold">Stile delle superfici</legend>
+        <p className="mb-2 text-sm text-ink-2">Proposta da confrontare: il vetro si applica solo a barre, finestre e conferme.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ['vetro', 'Vetro', 'Barre e finestre traslucide'],
+              ['pieno', 'Pieno', 'Superfici opache'],
+            ] as const
+          ).map(([v, label, hint]) => (
+            <label key={v} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border border-line p-3 hover:border-field has-[:checked]:border-ink has-[:checked]:bg-signal-soft">
+              <input type="radio" name="surface" className="mt-1 size-5 accent-ink" checked={d.surface === v} onChange={() => d.setSurface(v)} />
+              <span>
+                <span className="block font-bold">{label}</span>
+                <span className="block text-sm text-ink-2">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="mt-5 space-y-3">
         <legend className="mb-2 font-bold">Simula le condizioni di rete</legend>
         <label className="flex min-h-11 items-center gap-3">

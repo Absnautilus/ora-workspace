@@ -40,7 +40,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       </p>
       <p className="text-sm">{msg}</p>
       {onRetry && (
-        <Button onClick={onRetry} icon="indietro" className="[&>svg]:rotate-[200deg]">
+        <Button onClick={onRetry} icon="ricarica" className="hover:[&>svg]:rotate-90 [&>svg]:transition-transform [&>svg]:duration-300">
           Riprova
         </Button>
       )}
