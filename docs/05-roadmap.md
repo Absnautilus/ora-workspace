@@ -9,6 +9,7 @@ Ordinata per impatto sulla fatica degli utenti, rischio e sforzo. Ogni passo ha 
 | D1 | ✅ **Approvata il 18/12/2026:** architettura dell'informazione Oggi · Messaggi · Agenda · Spazi, con spazio e oggetto unici | Tutto il resto ne dipende |
 | D2 | 🔒 Istanza Supabase dedicata in UE prima di qualsiasi dato reale | Rischio legale e reputazionale più alto del progetto |
 | D3 | Unire o no questo branch in `main` e pubblicare l'anteprima in un ambiente di staging protetto | Serve per i test con utenti |
+| D4 | ✅ **Approvata il 18/12/2026:** superfici in vetro come stile predefinito (solo barre, dock mobile, finestre e conferme), con ritorno al pieno per "riduci trasparenza", alto contrasto e browser senza `backdrop-filter` | Da verificare sulle prestazioni dei telefoni di fascia bassa nei test su dispositivi reali |
 
 ## Fase 1 — Validare con le persone (2–3 settimane) · impatto alto · rischio basso · sforzo basso
 
